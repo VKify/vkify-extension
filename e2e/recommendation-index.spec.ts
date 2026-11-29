@@ -4,13 +4,16 @@ import { resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { installStyleRelations } from './style-relations-fixture.js';
 
-test('only CSS-hidden calls promos produce DOM statistics after other sections move to API', async () => {
+for (const menu of ['legacy', 'current']) {
+test(`only CSS-hidden calls promos produce DOM statistics after other sections move to API (${menu})`, async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PW_CHROME_PATH });
   try {
     const page = await browser.newPage();
+    const pageErrors: string[] = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
     const css = await readFile('src/content/features/ads-blocking/recommendations/calls.css', 'utf8');
     await page.setContent('<html data-vkify-block_recommendations_calls><style>' + css + '</style><body><main id="spa_layout_content">' +
-      '<div id="aside"><section data-testid="calls_aside_menu">Navigation</section><section id="promo" class="vkuiBanner__host">Calls<img><a href="/call">CTA</a></section></div>' +
+      '<div id="aside">' + (menu === 'legacy' ? '<section data-testid="calls_aside_menu">Navigation</section>' : '<section class="vkuiInternalGroup"><div role="tab" id="history">History</div><div role="tab" id="scheduled">Scheduled</div><div role="tab" id="records">Records</div></section>') + '<section id="promo" class="vkuiBanner__host">Calls<img><a href="/call">CTA</a></section></div>' +
       '<section id="ordinary" class="vkuiBanner__host">Ordinary card<img><a href="/other">Link</a></section>' +
       '<section id="premium"><a href="https://vk.ru/vkpremium">Premium</a></section><div data-testid="similar-group-block">Communities</div>' +
       '<div data-testid="channels-recommendation-block">Channels</div></main></body></html>');
@@ -23,6 +26,7 @@ test('only CSS-hidden calls promos produce DOM statistics after other sections m
       window.callsStats = { records, tracker };
     ` }, bundle: true, write: false, format: 'iife', alias: { '@': resolve('src') } });
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    expect(pageErrors).toEqual([]);
     const records = () => page.evaluate(() => (window as any).callsStats.records);
     await expect.poll(records).toEqual([{ section: 'block_recommendations_calls', method: 'dom' }]);
     await expect(page.locator('#promo')).toBeHidden();
@@ -43,3 +47,4 @@ test('only CSS-hidden calls promos produce DOM statistics after other sections m
     expect(await records()).toHaveLength(2);
   } finally { await browser.close(); }
 });
+}
