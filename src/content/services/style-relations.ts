@@ -2,12 +2,14 @@ import { PROFILE_HIDING_FLAGS, profileHidingTargets } from './profile-hiding.js'
 import { createCandidateIndex, type CandidateRelation } from '../core/dom/candidate-index.js';
 import { perfCollector } from '../core/perf/collector.js';
 import { startAdjacentStyleRelations } from './adjacent-style-relations.js';
+import { CALLS_ASIDE_MENU_SELECTOR } from '../features/ads-blocking/recommendations/calls-selectors.js';
 
 interface Rule { attribute: string; select(root: Element): Iterable<Element>; }
 interface Group {
   flags: string[];
   roots: string;
   parent?: boolean;
+  resolveRoot?(anchor: Element): Element | null;
   childrenOnly?: boolean;
   rules: Rule[];
 }
@@ -59,8 +61,10 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    flags: ['block_recommendations_calls'], roots: '[data-testid="calls_aside_menu"]', parent: true, rules: [
-      relation('data-vkify-calls-aside', 'div', element => hasChild(element, '[data-testid="calls_aside_menu"]')),
+    flags: ['block_recommendations_calls'], roots: '[data-testid="calls_aside_menu"], [role="tab"]#history',
+    resolveRoot: anchor => anchor.matches('[data-testid="calls_aside_menu"]') ? anchor.parentElement : anchor.closest('section')?.parentElement ?? null,
+    rules: [
+      relation('data-vkify-calls-aside', 'div', element => !!element.closest('#spa_layout_content') && hasChild(element, CALLS_ASIDE_MENU_SELECTOR)),
       relation('data-vkify-calls-promo', 'section:is(.vkuiInternalTappable, .vkuiBanner__host)', element => !!element.querySelector('img') && !!element.querySelector('a[href]')),
     ],
   },
@@ -136,7 +140,11 @@ export function startStyleRelations(): () => void {
           const bound = new Map<Element, Bound>();
           active.set(group, index.add({
             selector: group.roots,
-            select: anchor => group.parent ? (anchor.parentElement ? [anchor.parentElement] : []) : [anchor],
+            context: anchor => group.resolveRoot?.(anchor) ?? anchor,
+            select: anchor => {
+              const root = group.resolveRoot ? group.resolveRoot(anchor) : group.parent ? anchor.parentElement : anchor;
+              return root ? [root] : [];
+            },
           }, roots => {
             for (const [root, state] of bound) if (!roots.has(root)) { state.stop(); bound.delete(root); }
             for (const root of roots) if (!bound.has(root)) bound.set(root, bind(root, group.rules, group.childrenOnly));
