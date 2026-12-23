@@ -31,6 +31,7 @@ function circleClip(element: Element): boolean {
 export function observeAvatarSurfaces(): () => void {
   const known = new Map<Element, Set<Element>>();
   const pending = new Set<Element>();
+  const reclassify = new Set<Element>();
   const marked = new Set<Element>();
   let frame = 0;
   let stopped = false;
@@ -39,6 +40,7 @@ export function observeAvatarSurfaces(): () => void {
     marked.add(element);
   };
   function forget(image: Element): void {
+    reclassify.delete(image);
     for (const surface of known.get(image) ?? []) {
       MARKERS.forEach(attr => surface.removeAttribute(attr));
       (surface as HTMLElement).style?.removeProperty('--vkify-avatar-ring-width');
@@ -110,7 +112,12 @@ export function observeAvatarSurfaces(): () => void {
       MARKERS.forEach(attr => element.removeAttribute(attr)); marked.delete(element);
     }
     const batch = [...pending]; pending.clear();
-    batch.forEach(scan);
+    // Keep native reclassification and repaint in one frame. Removing markers
+    // in the observer left circular avatars visible until the next frame.
+    for (const image of batch) {
+      if (reclassify.delete(image)) forget(image);
+      scan(image);
+    }
   }
   function enqueue(root: Element): void {
     if (root.matches(CANDIDATES)) pending.add(root);
@@ -134,12 +141,12 @@ export function observeAvatarSurfaces(): () => void {
           const nativeStyle = (value: string | null) => (value ?? '').replace(/(?:^|;)\s*--vkify-avatar-ring-width\s*:[^;]*(;|$)/g, ';').replace(/;\s*$/,'').trim();
           if (nativeStyle(record.oldValue) === nativeStyle(record.target.getAttribute('style'))) continue;
         }
-        // Native components recycle image elements for other content. Remove
-        // our geometry before reclassifying so our own radius is never evidence.
+        // Native components recycle image elements for other content. Queue
+        // reclassification without exposing native geometry between frames.
         for (const [image, surfaces] of known) {
           if (record.target === image || record.target.contains(image) || surfaces.has(record.target)) {
             pending.add(image);
-            forget(image);
+            reclassify.add(image);
           }
         }
         enqueue(record.target);
@@ -159,6 +166,6 @@ export function observeAvatarSurfaces(): () => void {
       MARKERS.forEach(attr => element.removeAttribute(attr));
       (element as HTMLElement).style?.removeProperty('--vkify-avatar-ring-width');
     }
-    marked.clear(); known.clear(); pending.clear();
+    marked.clear(); known.clear(); pending.clear(); reclassify.clear();
   };
 }
