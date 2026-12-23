@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import HidingSection from '../HidingSection.js';
-import { ImageIcon, EditIcon, CommentIcon, FilterIcon } from '@/popup/components/icons/Icons.js';
+import { ImageIcon, EditIcon, FilterIcon } from '@/popup/components/icons/Icons.js';
 
 /**
  * Страница «Лента» хаба «Скрытие» — всё, что скрывается в новостной ленте.
@@ -24,12 +24,6 @@ export default function FeedPage(): React.ReactElement {
             title: t('items.hide_post_box.title'),
             description: t('items.hide_post_box.desc'),
             icon: <EditIcon className="w-5 h-5" />,
-          },
-          {
-            id: 'hide_post_comments',
-            title: t('items.hide_post_comments.title'),
-            description: t('items.hide_post_comments.desc'),
-            icon: <CommentIcon className="w-5 h-5" />,
           },
           {
             id: 'hide_feed_right_column',

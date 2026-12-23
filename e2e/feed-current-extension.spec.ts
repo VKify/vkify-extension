@@ -10,7 +10,7 @@ test('built extension starts feed features on current VK markup through real set
   try {
     const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
     await expect.poll(() => worker.evaluate(async () => (await chrome.storage.local.get('schema_version')).schema_version)).toBeTruthy();
-    const flags = ['post_summary','post_views','feed_post_dividers','expand_post_text','hide_post_box','hide_stories','hide_post_comments','hide_feed_right_column'];
+    const flags = ['post_summary','post_views','feed_post_dividers','expand_post_text','hide_post_box','hide_stories','hide_feed_right_column'];
     await worker.evaluate(flags => chrome.storage.local.set({language:'ru', onboarding_done:true, first_run:false, post_summary_providers:['chatgpt'], ...Object.fromEntries(flags.map(flag=>[flag,true]))}), flags);
     const page = await context.newPage();
     await page.route('https://vk.ru/**', route => route.fulfill({contentType:'text/html; charset=utf-8', body:`<main id="spa_layout_content"><h1 id="feed-page-title">Лента</h1>
@@ -26,7 +26,7 @@ test('built extension starts feed features on current VK markup through real set
     await button.click();
     await expect(page.locator('#vkify-post-summary-popup [role="menuitem"]')).toHaveCount(1);
     await page.keyboard.press('Escape');
-    for (const id of ['right','create','create-gap','stories','gap','comments']) await expect(page.locator('#'+id)).toBeHidden();
+    for (const id of ['right','create','create-gap','stories','gap']) await expect(page.locator('#'+id)).toBeHidden();
     await page.locator('#create-gap').evaluate(el => el.textContent = 'Content');
     await expect(page.locator('#create-gap')).toBeVisible();
     await page.locator('#create-gap').evaluate(el => el.textContent = '');

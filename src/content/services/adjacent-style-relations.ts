@@ -25,6 +25,12 @@ function afterStories(anchor: Element): Element[] {
 }
 const RULES: AdjacentRule[] = [
   {
+    flag: 'data-vkify-hide_post_box', marker: 'data-vkify-after-post-box',
+    selector: '#spa_layout_content section:has(> [role="group"] > button[aria-expanded] svg.vkuiIcon--add_20)',
+    context: anchor => anchor.parentElement,
+    targets: anchor => document.getElementById('feed-page-title') ? afterStories(anchor).filter(element => element.matches('div:empty:not([role]):not([data-testid])')) : [],
+  },
+  {
     flag: 'data-vkify-block_recommendations_communities',
     marker: 'data-vkify-empty-community-recommendations',
     selector: '[role="tablist"]',

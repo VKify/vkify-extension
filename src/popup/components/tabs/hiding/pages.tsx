@@ -55,7 +55,7 @@ export const HIDING_PAGES: HidingPage[] = [
     label: 'Feed',
     icon: FeedIcon,
     component: FeedPage,
-    anchors: ['hide_stories', 'hide_post_box', 'hide_post_comments', 'hide_feed_right_column'],
+    anchors: ['hide_stories', 'hide_post_box', 'hide_feed_right_column'],
   },
   {
     id: 'messenger',

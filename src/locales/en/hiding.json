@@ -40,10 +40,6 @@
       "title": "Post box",
       "desc": "The new-post composer block"
     },
-    "hide_post_comments": {
-      "title": "Comments",
-      "desc": "Comments under posts"
-    },
     "hide_feed_right_column": {
       "title": "Right column",
       "desc": "Topic-filter column — the feed gets wider"

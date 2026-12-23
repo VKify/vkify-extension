@@ -152,7 +152,6 @@ export interface ExtensionSettings {
   hide_header?: boolean;
   hide_stories?: boolean;
   hide_post_box?: boolean;
-  hide_post_comments?: boolean;
   hide_video_comments?: boolean;
   hide_video_recommendations?: boolean;
   collapse_video_playlist?: boolean;

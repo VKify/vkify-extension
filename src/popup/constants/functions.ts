@@ -47,7 +47,6 @@ export const FUNCTIONS: FunctionEntry[] = [
   { id: 'hidden_menu_items',     title: 'Пункты меню',          desc: 'Что показывать в левом меню',     tab: 'hiding', keywords: ['menu', 'sidebar', 'меню', 'пункты', 'скрыть'] },
   { id: 'hide_stories',          title: 'Скрыть истории',       desc: 'Лента историй в верху ленты',     tab: 'hiding', keywords: ['stories', 'reels'] },
   { id: 'hide_post_box',         title: 'Скрыть добавление поста', desc: 'Блок написания нового поста',  tab: 'hiding', keywords: ['post', 'write', 'пост'] },
-  { id: 'hide_post_comments',    title: 'Скрыть комментарии',   desc: 'Комментарии под постами',         tab: 'hiding', keywords: ['comments', 'комментарии'] },
   { id: 'hide_feed_right_column', title: 'Скрыть правую колонку ленты', desc: 'Колонка с фильтрами тем — лента станет шире', tab: 'hiding', keywords: ['feed', 'column', 'filters', 'лента', 'колонка', 'фильтры', 'шире'] },
   { id: 'hide_friends_suggestions', title: 'Скрыть «возможные друзья»', desc: 'Рекомендации на странице друзей', tab: 'hiding' },
   { id: 'hide_emoji_status',     title: 'Скрыть emoji-статус',  desc: 'Эмодзи у имени в шапке',          tab: 'hiding' },

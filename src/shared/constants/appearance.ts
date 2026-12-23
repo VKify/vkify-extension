@@ -60,7 +60,6 @@ export const DEFAULTS: Record<string, unknown> = {
   filter_low_brightness:     false,
   hide_stories:              false,
   hide_post_box:             false,
-  hide_post_comments:        false,
   hide_friends_suggestions:  false,
   hide_emoji_status:         false,
   hide_mini_chat:            false,

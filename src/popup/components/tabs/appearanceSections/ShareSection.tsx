@@ -117,7 +117,6 @@ const PARAM_GROUPS: { id: string; title: string; labels: Record<string, string> 
     title: 'Скрытые элементы',
     labels: {
       hide_stories: 'Истории', hide_post_box: 'Добавление поста',
-      hide_post_comments: 'Комментарии',
       hide_friends_suggestions: 'Возможные друзья', hide_emoji_status: 'Эмодзи-статусы',
       hide_mini_chat: 'Мини-чат', hide_scroll_top: 'Кнопка «Наверх»',
       hide_menu_settings: 'Настройки в меню', hide_menu_counters: 'Счётчики в меню',

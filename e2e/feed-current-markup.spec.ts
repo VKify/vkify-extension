@@ -9,7 +9,7 @@ test('current posts support summaries, views, expansion, dividers and feed hidin
     const page = await browser.newPage();
     const css = (await Promise.all([
       'center/feed/expand-post-text.css', 'center/feed/feed-dividers.css', 'center/feed/post-views.css',
-      'hiding/feed/hide-stories.css', 'hiding/feed/hide-post-box.css', 'hiding/feed/hide-post-comments.css', 'hiding/feed/hide-right-column.css',
+      'hiding/feed/hide-stories.css', 'hiding/feed/hide-post-box.css', 'hiding/feed/hide-right-column.css',
     ].map(path => readFile('src/content/features/' + path, 'utf8')))).join('\n');
     await page.setContent(`<style>${css}</style><div id="spa_layout_content"><h1 id="feed-page-title">Лента</h1>
       <div class="vkuiInternalSplitCol--viewWidth-none" id="right"><div><section role="navigation"><a href="/feed" aria-current="page">Лента</a><a id="photos"></a><a id="friends"></a><a id="search"></a><a id="likes"></a></section></div></div>
@@ -41,9 +41,9 @@ test('current posts support summaries, views, expansion, dividers and feed hidin
     const text = await page.evaluate(() => (window as any).summaryText());
     expect(text).toContain('Full text😀');
     expect(text).not.toMatch(/Nested|Показать/);
-    const flags = ['expand_post_text','feed_post_dividers','hide_stories','hide_post_box','hide_post_comments','hide_feed_right_column'];
+    const flags = ['expand_post_text','feed_post_dividers','hide_stories','hide_post_box','hide_feed_right_column'];
     await page.evaluate(flags => flags.forEach(flag=>document.documentElement.setAttribute('data-vkify-'+flag,'')), flags);
-    for (const id of ['right','stories','story-gap','composer','comments']) await expect(page.locator('#'+id)).toBeHidden();
+    for (const id of ['right','stories','story-gap','composer']) await expect(page.locator('#'+id)).toBeHidden();
     await expect(page.locator('#profile-composer')).toBeVisible();
     await expect(page.locator('#text > div').first()).toHaveCSS('max-height', 'none');
     await expect(page.locator('[data-id="showMoreButton"]')).toBeHidden();

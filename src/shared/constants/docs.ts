@@ -41,7 +41,6 @@ const DOC_TARGETS: Record<string, readonly [slug: string, anchor: string]> = {
   hide_profile_right_column: ['hiding', 'profile'],
   hide_stories: ['hiding', 'feed'],
   hide_post_box: ['hiding', 'feed'],
-  hide_post_comments: ['hiding', 'feed'],
   hide_video_comments: ['hiding', 'video'],
   hide_video_recommendations: ['hiding', 'video'],
   hide_video_playlist: ['hiding', 'video'],

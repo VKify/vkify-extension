@@ -1,5 +1,5 @@
 /* Feed's Create card, not the profile composer or modal editor. */
 html[data-vkify-hide_post_box] #spa_layout_content:has(#feed-page-title) section:has(> [role="group"] > button[aria-expanded] svg.vkuiIcon--add_20),
-html[data-vkify-hide_post_box] #spa_layout_content:has(#feed-page-title) section:has(> [role="group"] > button[aria-expanded] svg.vkuiIcon--add_20) + div:empty:not([role]) {
+html[data-vkify-hide_post_box] [data-vkify-after-post-box] {
   display: none !important;
 }

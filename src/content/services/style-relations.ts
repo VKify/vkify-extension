@@ -91,9 +91,14 @@ const INDEXED_RULES: IndexedRule[] = [
   { flags: ['communities_swap_columns'], attribute: 'data-vkify-has-community-cover', selector: '[data-testid="communityheader_cover"]', select: ancestorsOf },
   {
     flags: ['hide_feed_right_column'], attribute: 'data-vkify-feed-menu-column', selector: 'section[role="navigation"]',
-    context: anchor => ancestorsOf(anchor).reverse().find(element => element.matches('[class*="vkuiInternalSplitCol--"]')) ?? anchor,
-    select: anchor => ancestorsOf(anchor).filter(element => element.matches('[class*="vkuiInternalSplitCol--"]')
-      && ['photos', 'friends', 'search', 'likes'].every(id => !!anchor.querySelector(`#${id}`))),
+    context: anchor => anchor.closest('#spa_layout_content') ?? ancestorsOf(anchor).reverse().find(element => element.matches('[class*="vkuiInternalSplitCol--"]')) ?? anchor,
+    select: anchor => {
+      if (!['photos', 'friends', 'search', 'likes'].every(id => !!anchor.querySelector(`#${id}`))) return [];
+      const ancestors = ancestorsOf(anchor);
+      const column = ancestors.find(element => element.parentElement?.closest('#spa_layout_content')
+        && [...element.parentElement.children].some(child => child !== element && child.matches('[role="main"]')));
+      return column ? [column] : ancestors.filter(element => element.matches('[class*="vkuiInternalSplitCol--"]'));
+    },
   },
 ];
 
