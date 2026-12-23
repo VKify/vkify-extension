@@ -24,6 +24,11 @@ function relation(attribute: string, selector: string, matches: (element: Elemen
   return { attribute, select: root => [...(root.matches(selector) ? [root] : []), ...root.querySelectorAll(selector)].filter(matches) };
 }
 
+// VK uses the same typography classes for the title and unread count.
+// The first span holds the label, followed by a badge or a separate link.
+const MENU_LINK = 'nav > ol > li[id^="l_"] > a';
+const MENU_LABEL = `${MENU_LINK} > span:first-of-type:not([aria-hidden]):not(.vkuiInternalCounter)`;
+
 // Structural facts are resolved locally. Both non-subject :has() and substring
 // class selectors on ancestors can invalidate a long discussion on unrelated
 // mutations, even when their feature flag is absent from html.
@@ -45,9 +50,11 @@ const GROUPS: Group[] = [
     flags: ['minimalistic_sidebar', 'tile_sidebar', 'edge_sidebar', 'sidebar_with_background', 'sidebar_right', 'fixed_sidebar', 'menu_items_order', 'hide_menu_settings', 'hide_menu_counters'], roots: '#layout_sidebar', rules: [
       relation('data-vkify-menu-nav', 'nav', () => true),
       relation('data-vkify-menu-item', 'nav > ol > li[id^="l_"]', element => !!element.querySelector(':scope > a[href]')),
-      relation('data-vkify-menu-label', 'nav > ol > li[id^="l_"] > a > span:not([aria-hidden]):not(.vkuiInternalCounter)', () => true),
-      { attribute: 'data-vkify-menu-text', select: root => [...root.querySelectorAll('nav > ol > li[id^="l_"] > a > span:not([aria-hidden]):not(.vkuiInternalCounter)')].map(label => label.querySelector('div') ?? label.lastElementChild ?? label) },
-      relation('data-vkify-menu-counter', 'nav > ol > li[id^="l_"] > a .vkuiInternalCounter', () => true),
+      relation('data-vkify-menu-label', MENU_LABEL, () => true),
+      { attribute: 'data-vkify-menu-text', select: root => [...root.querySelectorAll(MENU_LABEL)].map(label => label.querySelector('div') ?? label.lastElementChild ?? label) },
+      relation('data-vkify-menu-counter',
+        `${MENU_LINK} .vkuiInternalCounter, ${MENU_LABEL} + span:not([aria-hidden]), ${MENU_LINK} > object[type="internal/link"] > a > span:not([aria-hidden])`,
+        element => element.matches('.vkuiInternalCounter') || /^\d[\d\s]*\+?$/.test(element.textContent?.trim() ?? '')),
       relation('data-vkify-menu-settings', 'nav > ol > li[id^="l_"] > :is(button, [role="button"])', () => true),
       relation('data-vkify-menu-loaded-list', 'nav > ol', element => hasChild(element, 'li[id^="l_"]')),
       relation('data-vkify-menu-skeleton-list', 'nav > ol', element => [...element.children].some(skeletonItem)),

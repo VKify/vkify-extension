@@ -13,7 +13,7 @@ test('current menu supports all appearance modes, both sides and live settings',
     await expect.poll(()=>worker.evaluate(async ()=>(await chrome.storage.local.get('schema_version')).schema_version)).toBeTruthy();
     await worker.evaluate(()=>chrome.storage.local.set({language:'ru',onboarding_done:true,first_run:false,hide_menu_footer:false,block_left_ads:false}));
     const page=await context.newPage();
-    const item=(id:string,label:string)=>`<li id="${id}"><a href="/${id}" ${id==='l_msg'?'data-active':''}><div style="width:20px;height:20px"><svg width="20" height="20"></svg></div><span><span><div>${label}</div></span></span>${id==='l_msg'?'<span class="vkuiInternalCounter">3</span>':''}<span aria-hidden="true"></span></a><div role="button" aria-hidden="true"><svg></svg></div></li>`;
+    const item=(id:string,label:string)=>`<li id="${id}"><a href="/${id}" data-active=""><div style="width:20px;height:20px"><svg width="20" height="20"></svg></div><span><span><div>${label}</div></span></span>${id==='l_msg'?'<span class="vkuiTypography__host">3</span>':''}<span aria-hidden="true"></span></a><div role="button" aria-hidden="true"><svg></svg></div></li>`;
     await page.route('https://vk.ru/**',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:`<style>
       :root{--spa-layout-header-height:48px;--spa-layout-sidebar-width:164px;--vkui--color_background_content:#fff;--vkui--color_text_primary:#111;--vkui--color_accent_blue:#07f;--vkui--color_separator_primary:#ddd;--vkui--size_border_radius_paper--regular:12px}
       *{box-sizing:border-box}body{margin:0;font:13px Arial;background:#eee}#page_header_cont{height:48px}#page_header,#page_layout{width:1100px;margin:auto}#page_header{height:48px;display:flex}.LayoutWrapper__body--test{display:flex;align-items:flex-start}#layout_sidebar{width:164px;flex:none}.LeftMenu__root--test{width:164px}nav{width:100%}ol{list-style:none;margin:0;padding:0}nav>ol>li{position:relative}nav>ol>li>a{display:flex;align-items:center;height:32px;width:150px;padding:6px;gap:8px;color:#333;text-decoration:none}nav>ol>li>a>div{flex:none}nav>ol>li>[role=button]{position:absolute;left:-20px}#page_body{flex:1;min-width:0;padding:16px;background:white;height:1800px}.vkuiInternalCounter{background:#ddd;border-radius:10px}#ads_wrapper{margin-top:12px}#ads_with_extra>div{padding-top:16px}#ads_with_extra ol{display:flex;flex-wrap:wrap;gap:8px}
@@ -51,6 +51,14 @@ test('current menu supports all appearance modes, both sides and live settings',
         await expect(page.locator('#ads_with_extra > div')).toBeVisible();
         await page.keyboard.press('Escape');
       } else await expect(label).toBeVisible();
+      if(mode==='tiles' || mode==='edge') {
+        await expect(label).toHaveCount(1);
+        await expect(label).toHaveText('Мессенджер');
+        const badge = (await counter.boundingBox())!, title = (await label.boundingBox())!;
+        if(mode==='tiles') expect(badge.y + badge.height).toBeLessThanOrEqual(title.y);
+        else expect(badge.x).toBeGreaterThanOrEqual(title.x + title.width);
+        await expect(page.locator('#l_msg > a')).toHaveCSS(mode==='edge' && right?'border-right-color':'border-left-color', mode==='tiles'?'rgb(221, 221, 221)':'rgba(0, 0, 0, 0)');
+      }
       if(mode==='tiles') {
         await expect(page.locator('nav > ol')).toHaveCSS('display','grid');
         const boxes=await page.locator('[data-vkify-menu-item]').evaluateAll(els=>els.map(el=>({x:el.getBoundingClientRect().x,y:el.getBoundingClientRect().y})));
@@ -71,10 +79,10 @@ test('current menu supports all appearance modes, both sides and live settings',
     await expect(page.locator('#l_msg > a > span').first()).toBeVisible();
     await expect(sidebar).toHaveCSS('position','static');
     await worker.evaluate(()=>chrome.storage.local.set({hide_menu_counters:true,hide_menu_settings:true}));
-    await expect(page.locator('#l_msg .vkuiInternalCounter')).toBeHidden();
+    await expect(page.locator('#l_msg > a > span:nth-of-type(2)')).toBeHidden();
     await expect(page.locator('#l_msg > [role="button"]')).toBeHidden();
     await worker.evaluate(()=>chrome.storage.local.set({hide_menu_counters:false,hide_menu_settings:false}));
-    await expect(page.locator('#l_msg .vkuiInternalCounter')).toBeVisible();
+    await expect(page.locator('#l_msg > a > span:nth-of-type(2)')).toBeVisible();
     await page.locator('#l_vkify_settings').evaluate(el=>el.remove());
     await expect(page.locator('#l_vkify_settings')).toHaveCount(1);
     await page.locator('#l_vkify_settings > a').click();

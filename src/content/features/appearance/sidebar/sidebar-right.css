@@ -97,7 +97,7 @@ html[data-vkify-sidebar_right][data-vkify-edge_sidebar]:root {
     border-left: 0;
     border-right: 3px solid transparent;
   }
-  #layout_sidebar li[data-vkify-menu-item] > a:is([aria-current="page"], [data-active]) { border-right-color: var(--vkui--color_accent_blue, #07f); }
+  #layout_sidebar li[data-vkify-menu-item] > a[aria-current="page"] { border-right-color: var(--vkui--color_accent_blue, #07f); }
 }
 
 html[data-vkify-sidebar_right][data-vkify-edge_sidebar][data-vkify-static_header]:root {

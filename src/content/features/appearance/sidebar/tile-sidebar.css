@@ -64,7 +64,7 @@ html[data-vkify-tile_sidebar]:not([data-vkify-edge_sidebar]) #layout_sidebar {
   }
 
   li[data-vkify-menu-item] > a:is(:hover, :focus-visible),
-  li[data-vkify-menu-item] > a:is([aria-current="page"], [data-active]) {
+  li[data-vkify-menu-item] > a[aria-current="page"] {
     background: var(--vkui--color_background_accent_tint, rgba(0, 119, 255, .08));
     border-color: var(--vkui--color_accent_blue, #07f);
   }

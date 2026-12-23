@@ -60,6 +60,24 @@ it.each(['tile_sidebar', 'menu_items_order'])('marks loaded/skeleton menus, foll
   expect(list.hasAttribute('data-vkify-menu-skeleton-list')).toBe(false);
 });
 
+it('keeps new VK counts separate from labels across updates and linked badges', async () => {
+  document.documentElement.setAttribute('data-vkify-tile_sidebar', '');
+  document.body.innerHTML = `<aside id="layout_sidebar"><nav><ol>
+    <li id="l_msg"><a href="/im"><div></div><span><span><div>Мессенджер</div></span></span><span>1</span><span aria-hidden="true"></span></a></li>
+    <li id="l_gr"><a href="/groups"><span>Сообщества</span><object type="internal/link"></object></a></li>
+  </ol></nav></aside>`;
+  stop = startStyleRelations();
+  document.querySelector('#l_gr object')!.innerHTML = '<a href="/requests"><span>99+</span></a>';
+  await settle();
+  const counts = () => [...document.querySelectorAll('[data-vkify-menu-counter]')].map(el => el.textContent);
+  expect(counts()).toEqual(['1', '99+']);
+  expect(document.querySelectorAll('[data-vkify-menu-label]')).toHaveLength(2);
+  document.querySelector('#l_msg [data-vkify-menu-counter]')!.remove();
+  await settle();
+  expect(counts()).toEqual(['99+']);
+  expect(document.querySelector('#l_msg [data-vkify-menu-text]')?.textContent).toBe('Мессенджер');
+});
+
 it('cancels disabled work, restores reinserted roots, and releases every subscription', async () => {
   const base = domObserver.subCount();
   document.documentElement.setAttribute('data-vkify-edge_sidebar', '');
