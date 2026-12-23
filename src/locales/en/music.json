@@ -6,7 +6,7 @@
       "section": "Metadata",
       "mp3_only": "MP3 mode only",
       "id3_title": "Tags and cover",
-      "id3_desc": "Artist, title, artwork",
+        "id3_desc": "Artist, title, album and artwork when available from VK",
       "lyrics_title": "Lyrics",
       "lyrics_desc": "Matches lyrics by title"
     },
@@ -22,12 +22,16 @@
       "name_label": "File name",
       "name_desc": "How to build the name",
       "name_artist_title": "Artist — Title",
+        "name_artist_title_album": "Artist — Track — Album",
+        "name_album_artist_title": "Album — Artist — Track",
       "name_title_artist": "Title — Artist",
       "name_title_only": "Title only",
       "example_label": "Name example:",
       "original_example_label": "Name examples — format depends on VK:"
     },
     "example": {
+      "artist_title_album": "Artist — Track — Album",
+      "album_artist_title": "Album — Artist — Track",
       "artist_title": "Artist — Track title",
       "title_artist": "Track title — Artist",
       "title": "Track title"

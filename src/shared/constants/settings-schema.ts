@@ -36,6 +36,7 @@ import { MENU_ITEM_IDS } from './menu-items.js';
 import { isWallpaperScheduleJson } from '../wallpaper-schedule.js';
 import { DEFAULT_VIDEO_HOTKEYS, isHotkeyCombo } from '../video-hotkeys.js';
 import { isVideoMenuSelection } from './video-menu-items.js';
+import { parseSidebarCommunities } from '../community-inbox.js';
 import { isSafeBackgroundResource } from '../background-resource.js';
 import { isSafeLogoResource, MAX_LOGO_RESOURCE_LENGTH, LOGO_COLOR_MODES, isLogoColor } from '../custom-logo.js';
 import { EDGE_SIDEBAR_BACKGROUNDS, isEdgeSidebarColor } from '../edge-sidebar.js';
@@ -310,8 +311,12 @@ export const SETTINGS_SCHEMA: Readonly<Record<string, SettingSpec>> = {
   audio_autoplay:           { type: 'boolean', scopes: IMP },
   audio_download_bitrate:   { type: ['128', '192', '320'] as const, scopes: IMP },
   audio_download_format:    { type: ['mp3', 'original'] as const, scopes: IMP },
-  audio_download_filename:  { type: ['artist_title', 'title_artist', 'title'] as const, scopes: IMP },
+  audio_download_filename:  { type: ['artist_title', 'title_artist', 'title', 'artist_title_album', 'album_artist_title'] as const, scopes: IMP },
   audio_download_id3:        { type: 'boolean', scopes: IMP },
+  community_inbox_enabled: { type: 'boolean', scopes: IMP },
+  community_inbox_telegram: { type: 'boolean', scopes: IMP },
+  community_inbox_preview: { type: 'boolean', scopes: IMP },
+  community_sidebar_groups: { type: 'string', scopes: IMP, validate: value => value === '' || parseSidebarCommunities(value) !== null },
   audio_download_lyrics:     { type: 'boolean', scopes: IMP },
 };
 

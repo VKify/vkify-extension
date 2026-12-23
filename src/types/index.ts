@@ -235,8 +235,12 @@ export interface ExtensionSettings {
   audio_upload_delay_save?: number;
   audio_download_bitrate?: '128' | '192' | '320';
   audio_download_format?: 'mp3' | 'original';
-  audio_download_filename?: 'artist_title' | 'title_artist' | 'title';
+  audio_download_filename?: 'artist_title' | 'title_artist' | 'title' | 'artist_title_album' | 'album_artist_title';
   audio_download_id3?: boolean;
+  community_inbox_enabled?: boolean;
+  community_inbox_telegram?: boolean;
+  community_inbox_preview?: boolean;
+  community_sidebar_groups?: string;
   audio_download_lyrics?: boolean;
   media_hotkey_play_pause?: HotkeyCombo;
   media_hotkey_next?: HotkeyCombo;
@@ -555,6 +559,7 @@ export type ExtensionMessage =
   | { type: 'START_GROUP_PARSER'; reference: string; limit: number; expectedUserId?: string }
   | { type: 'STOP_GROUP_PARSER' }
   | { type: 'LIST_PARSER_GROUPS'; offset: number }
+  | { type: 'COMMUNITY_INBOX'; action: 'state' | 'groups' | 'refresh' | 'seen' | 'connect' | 'disconnect'; groupId?: number; token?: string; offset?: number; expectedUserId?: string }
   | { type: 'START_AUTO_ADD_FRIENDS'; options: import('../shared/auto-add-friends.js').AutoAddOptions; acknowledged: boolean; source?: import('../shared/auto-add-friends.js').AutoAddSource }
   | { type: 'STOP_AUTO_ADD_FRIENDS' }
   | { type: 'GET_SETTINGS' }

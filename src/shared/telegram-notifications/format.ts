@@ -9,6 +9,7 @@ function escapeHtml(value: string): string {
 const EVENT_STYLE: Record<string, string> = {
   'system.test': '✅ Telegram подключён',
   'vk.message': '💬 Новое сообщение',
+  'community.message': '💬 Сообщения сообщества',
   'spy.new_message': '💬 Новое сообщение',
   'spy.online': '🟢 В сети',
   'spy.offline': '⚪ Не в сети',
@@ -26,6 +27,7 @@ const EVENT_STYLE: Record<string, string> = {
 
 function notificationUrl(payload: NotificationPayload): string | null {
   const url = payload.data?.url;
+  if (payload.type === 'community.message' && typeof url === 'string' && /^https:\/\/vk\.ru\/gim[1-9]\d*\/convo\/-?\d+$/.test(url)) return url;
   if (payload.type === 'vk.message' && typeof url === 'string' && /^https:\/\/vk\.ru\/im\?sel=[^\s"<>]+$/.test(url)) return url;
   const userId = payload.data?.userId;
   return payload.type.startsWith('spy.') && typeof userId === 'string' && /^\d+$/.test(userId) ? `https://vk.ru/id${userId}` : null;

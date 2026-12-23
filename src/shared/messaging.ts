@@ -30,6 +30,7 @@ export interface OkResult {
  * получают `OkResult` по умолчанию (см. ResponseFor).
  */
 export interface MessageResponses {
+  COMMUNITY_INBOX: OkResult & { data?: { view?: import('./community-inbox.js').CommunityInboxView; groups?: import('./community-inbox.js').CommunityGroup[]; total?: number } };
   SHOW_WELCOME_MODAL: { ok: boolean; error?: string };
   INJECT_THEME_MENU: { ok: boolean; error?: string };
   INJECT_POST_SUMMARY: { ok: boolean; error?: string };

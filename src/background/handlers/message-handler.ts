@@ -40,6 +40,7 @@ import type { DialogStatsState } from '../../shared/dialog-stats.js';
 import { SpyMessageCache, SPY_MESSAGE_CACHE_KEY } from '../services/spy-message-cache.js';
 import type { CachedSpyMessage } from '../../shared/telegram-notifications/message-cache.js';
 import { telegramSettingsBackup } from '../../shared/telegram-notifications/settings-backup.js';
+import { CommunityInbox } from '../services/community-inbox.js';
 
 type OkResult   = { success: true };
 type ErrorResult = { success: false; error: string; code?: string };
@@ -110,6 +111,7 @@ export class MessageHandler {
   private readonly dialogStats: DialogStatsService;
   readonly autoAddFriends: AutoAddFriendsService;
   readonly groupParser: GroupParserService;
+  readonly communityInbox: CommunityInbox;
 
   constructor(
     spyTracker: SpyTracker,
@@ -127,6 +129,12 @@ export class MessageHandler {
     this.dialogStats = new DialogStatsService(tokenManager);
     this.autoAddFriends = new AutoAddFriendsService(tokenManager);
     this.groupParser = new GroupParserService(tokenManager);
+    this.communityInbox = new CommunityInbox({
+      read: keys => chrome.storage.local.get(keys),
+      write: data => chrome.storage.local.set(data),
+      api: (method, params, owner) => callVKApi(tokenManager, method, params, 0, owner),
+      notifier: telegramNotifier,
+    });
   }
 
   isExpectedError(error: unknown): boolean {
@@ -153,6 +161,15 @@ export class MessageHandler {
     }
 
     switch (message.type) {
+      case 'COMMUNITY_INBOX': {
+        if (message.action === 'groups') return { success: true, data: await this.communityInbox.listGroups(message.offset) };
+        if (message.action === 'connect') await this.communityInbox.connect(Number(message.groupId), message.token, String(message.expectedUserId ?? ''));
+        else if (message.action === 'disconnect') await this.communityInbox.disconnect(Number(message.groupId), String(message.expectedUserId ?? ''));
+        else if (message.action === 'seen') await this.communityInbox.seen(String(message.expectedUserId ?? ''));
+        else if (message.action === 'refresh') await this.communityInbox.check(true);
+        else if (message.action !== 'state') return { success: false, error: 'INVALID_ACTION' };
+        return { success: true, data: { view: await this.communityInbox.view() } };
+      }
       case 'RECORD_BLOCK_STATS':
         await this.blockStats.record(message.entries);
         return { success: true };

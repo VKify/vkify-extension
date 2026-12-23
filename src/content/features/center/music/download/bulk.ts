@@ -213,6 +213,10 @@ async function downloadAlbum(modal: Element, btn: HTMLElement): Promise<void> {
     if (entries.length === 0) { setLabel(tr('music.no_tracks')); jobError(jobId, tr('music.no_tracks')); restore(2500); return; }
 
     const albumCover = getAlbumCoverUrl(modal) || entries.find(entry => entry.coverUrl)?.coverUrl || '';
+    // A custom playlist name must not overwrite the actual release album.
+    if (modal.querySelector('a[href*="/music/album/"]')) {
+      for (const entry of entries) if (!entry.album) entry.album = safeQuerySelector(SELECTORS.music.albumModalTitle, modal)?.textContent?.trim() || '';
+    }
     for (const entry of entries) if (!entry.coverUrl) entry.coverUrl = albumCover;
     const { ok, failed, cancelled } = await zipAndDownload(
       entries, albumName, albumCover, report, { signal: ctrl.signal, includeCover: true },

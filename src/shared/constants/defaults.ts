@@ -6,6 +6,10 @@ import { DEFAULT_BLOCK_RADIUS } from './theme-radius.js';
 import { EDGE_SIDEBAR_DEFAULTS } from '../edge-sidebar.js';
 
 export const DEFAULT_SETTINGS: Partial<ExtensionSettings> = {
+  community_inbox_enabled: false,
+  community_inbox_telegram: false,
+  community_inbox_preview: false,
+  community_sidebar_groups: '',
   hide_menu_footer: true,
   feed_post_dividers: false,
   post_views: false,

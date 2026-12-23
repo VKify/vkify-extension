@@ -90,7 +90,7 @@ export const CENTER_PAGES: CenterPage[] = [
     label: 'Communities',
     icon: CommunitiesIcon,
     component: CommunitiesPage,
-    anchors: ['communities_swap_columns', 'subscriptions-overview', 'group-members-parser', 'discussion-page', 'messages_global_scroll', 'messages_disable_hover'],
+    anchors: ['community-inbox', 'community_inbox_enabled', 'community_inbox_telegram', 'community_inbox_preview', 'community_sidebar_groups', 'communities_swap_columns', 'subscriptions-overview', 'group-members-parser', 'discussion-page', 'messages_global_scroll', 'messages_disable_hover'],
   },
   {
     id: 'photo',

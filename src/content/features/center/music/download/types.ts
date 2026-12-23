@@ -8,6 +8,7 @@ export interface TrackEntry {
   audioData: unknown[];
   cachedUrl?: string;
   duration?: number;
+  album?: string;
 }
 
 /** Полные данные трека, полученные из `reload_audios`, а не из DOM. */

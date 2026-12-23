@@ -29,11 +29,20 @@ describe('page-level audio ad blocking', () => {
   it.each([
     'https://sdk-api.apptracer.ru/api/crash/trackSession?sdkVersion=2',
     'https://r3.mail.ru/k?fixture=1',
+    'https://privacy-cs.mail.ru/static/sync-loader.js',
+    'https://privacy-cs.mail.ru/fp/',
   ])('blocks observed telemetry through the existing fetch hook: %s', async url => {
     updateSettings({block_trackers:true});
     expect((await window.fetch(url)).status).toBe(200);
     updateSettings({block_trackers:false});
     expect((await window.fetch(url)).status).toBe(201);
+  });
+
+  it('blocks display ad loaders independently of audio and video settings', async () => {
+    updateSettings({ block_feed_ads_api: true, block_music_ads: false, block_recommendations_video: false });
+    expect((await window.fetch('https://ad.mail.ru/adq/?count=1')).status).toBe(204);
+    updateSettings({ block_feed_ads_api: false, block_music_ads: true, block_recommendations_video: true });
+    expect((await window.fetch('https://ad.mail.ru/adq/?count=1')).status).toBe(201);
   });
 
   it('aborts AppTracer through the existing XHR hook', async () => {

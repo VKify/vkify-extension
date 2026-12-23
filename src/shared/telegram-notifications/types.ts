@@ -26,12 +26,21 @@ export interface TelegramNotificationSettings {
   chatId: string;
   dedupeTtlMs: number;
   messagesEnabled?: boolean;
+  communityMessagesEnabled?: boolean;
+  communityOwnerId?: string;
+  communityGroupIds?: number[];
+  communityPreview?: boolean;
   spyActivityEnabled?: boolean;
   spyOnlineEnabled?: boolean;
   spyProfileEnabled?: boolean;
 }
 
 export const TELEGRAM_SETTING_KEYS = [
+  'community_inbox_enabled',
+  'community_inbox_telegram',
+  'community_inbox_preview',
+  'community_inbox_accounts',
+  'vk_user_id',
   'telegram_notifications_enabled',
   'telegram_bot_token',
   'telegram_chat_id',

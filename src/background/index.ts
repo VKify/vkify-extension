@@ -24,6 +24,7 @@ import { object } from '../shared/center-tools.js';
 import { PersistentTelegramQueue, TELEGRAM_QUEUE_ALARM, TELEGRAM_QUEUE_KEY, type TelegramQueueState } from '../shared/telegram-notifications/queue.js';
 import { cacheableApiMessage } from '../shared/telegram-notifications/message-cache.js';
 import { ProtectionRegistration } from './services/protection-registration.js';
+import { COMMUNITY_ALARM, COMMUNITY_KEYS } from '../shared/community-inbox.js';
 
 installExtApi(); // cross-browser chrome/browser normalisation — before any chrome.* call
 
@@ -160,6 +161,7 @@ async function initialize(): Promise<void> {
   await telegramNotifier.restore();
   void telegramNotifier.drain().catch(error => console.warn('[VKify] Telegram queue:', error));
   await messageRelay.syncAlarm();
+  await messageHandler.communityInbox.syncAlarm();
   await messageHandler.autoAddFriends.restore();
   await messageHandler.groupParser.restore();
 
@@ -316,12 +318,17 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   await ensureInitialized();
   if (alarm.name === TELEGRAM_QUEUE_ALARM) { await telegramNotifier.drain(); return; }
   if (alarm.name === MESSAGE_RELAY_ALARM) { await messageRelay.check(); return; }
+  if (alarm.name === COMMUNITY_ALARM) { await messageHandler.communityInbox.check(); return; }
   if (alarm.name === AUTO_ADD_ALARM) { await messageHandler.autoAddFriends.tick(); return; }
   if (alarm.name === GROUP_PARSER_ALARM) { await messageHandler.groupParser.tick(); return; }
   await alarmManager.handleAlarm(alarm.name, spyTracker, profileTracker);
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && COMMUNITY_KEYS.some(key => key in changes)) {
+    messageHandler.communityInbox.invalidate();
+    void ensureInitialized().then(() => messageHandler.communityInbox.syncAlarm()).catch(() => undefined);
+  }
   if (area === 'local' && TELEGRAM_SETTING_KEYS.some(key => key in changes)) {
     void ensureInitialized().then(() => telegramNotifier.retry()).catch(error => console.warn('[VKify] Telegram queue:', error));
   }

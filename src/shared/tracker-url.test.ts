@@ -9,6 +9,8 @@ describe('tracker destinations', () => {
     'https://child.mc.yandex.ru/watch/1', 'wss://stats.vk.ru/events',
     'https://vk.com/rtrg?p=1', 'https://web.api.vk.ru/method/ads.events',
     '/al_stats.php?act=collect',
+    'https://privacy-cs.mail.ru/static/sync-loader.js?version=4',
+    'https://privacy-cs.mail.ru/fp/',
   ])('blocks a verified destination: %s', url => expect(isTrackerUrl(url)).toBe(true));
 
   it.each([
@@ -19,6 +21,8 @@ describe('tracker destinations', () => {
     'https://r3.mail.ru/keep', 'https://sdk-api.apptracer.ru/docs',
     'https://ad.mail.ru/static/motion_lib.js', 'https://r.mradx.net/img/cover.png',
     'data:text/plain,stats.vk.ru',
+    'https://privacy-cs.mail.ru/privacy-policy',
+    'https://privacy-cs.mail.ru.invalid/static/sync-loader.js',
   ])('preserves content and lookalikes: %s', url => expect(isTrackerUrl(url)).toBe(false));
 
 });

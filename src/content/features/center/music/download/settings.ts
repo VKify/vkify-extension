@@ -21,8 +21,10 @@ export async function getDownloadSettings(): Promise<DownloadSettings> {
   }
 }
 
-export function buildFilename(performer: string, title: string, format: string): string {
+export function buildFilename(performer: string, title: string, format: string, album = ''): string {
   switch (format) {
+    case 'artist_title_album': return sanitizeFilename([performer, title, album].map(s => s.trim()).filter(Boolean).join(' - '));
+    case 'album_artist_title': return sanitizeFilename([album, performer, title].map(s => s.trim()).filter(Boolean).join(' - '));
     case 'title_artist': return sanitizeFilename(`${title} - ${performer}`);
     case 'title':        return sanitizeFilename(title || performer);
     default:             return sanitizeFilename(`${performer} - ${title}`);

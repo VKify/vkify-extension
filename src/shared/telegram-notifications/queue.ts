@@ -30,6 +30,9 @@ const context = (s: TelegramNotificationSettings) => JSON.stringify([s.botToken.
 const key = (item: QueueItem) => JSON.stringify([item.context, item.payload.dedupeKey || item.id]);
 
 function skipped(s: TelegramNotificationSettings, p: NotificationPayload): SendResult | undefined {
+  if (p.type === 'community.message' && (!s.communityMessagesEnabled || p.data?.communityOwner !== s.communityOwnerId
+    || !s.communityGroupIds?.includes(Number(p.data?.communityGroupId)) || p.data?.preview !== s.communityPreview
+    || p.data?.telegramRecipient !== s.chatId || p.data?.telegramBotId !== s.botToken.split(':')[0])) return { success: true, status: 'skipped', reason: 'filtered' };
   if (!isValidTelegramBotToken(s.botToken) || !isValidTelegramChatId(s.chatId)) return { success: true, status: 'skipped', reason: 'not_configured' };
   if (!s.enabled && p.type !== 'system.test') return { success: true, status: 'skipped', reason: 'disabled' };
   if (p.type.startsWith('spy.')) {
@@ -135,7 +138,7 @@ export class PersistentTelegramQueue implements TelegramNotifier {
         if (!current) return;
         if (result.success && (result.status === 'sent' || result.status === 'skipped' && result.reason === 'duplicate')) {
           const messageId = result.status === 'sent' ? result.messageId : undefined;
-          const durableEvent = item.payload.type === 'vk.message' || ['spy.delete', 'spy.edit', 'spy.new_message'].includes(item.payload.type);
+          const durableEvent = item.payload.type === 'vk.message' || item.payload.type === 'community.message' || ['spy.delete', 'spy.edit', 'spy.new_message'].includes(item.payload.type);
           s.receipts.push({ key: key(item), expiresAt: this.now() + (durableEvent ? 30 * 86400_000 : settings.dedupeTtlMs), messageId });
           s.items = s.items.filter(i => i.id !== item.id);
           s.delivered++; s.recent.unshift({ id: item.id, title: item.payload.title, sentAt: this.now(), messageId }); s.recent = s.recent.slice(0, 10);

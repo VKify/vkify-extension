@@ -26,6 +26,8 @@ export default function AudioDownloadPage(): React.ReactElement {
   const exampleName =
     filename === 'title_artist' ? t('download.example.title_artist')
     : filename === 'title'      ? t('download.example.title')
+    : filename === 'artist_title_album' ? t('download.example.artist_title_album')
+    : filename === 'album_artist_title' ? t('download.example.album_artist_title')
     : t('download.example.artist_title');
   const exampleExtensions = isOriginal ? ['mp3', 'm4a'] : ['mp3'];
 
@@ -105,6 +107,8 @@ export default function AudioDownloadPage(): React.ReactElement {
               className="cursor-pointer max-w-[170px]"
             >
               <option value="artist_title">{t('download.file.name_artist_title')}</option>
+              <option value="artist_title_album">{t('download.file.name_artist_title_album')}</option>
+              <option value="album_artist_title">{t('download.file.name_album_artist_title')}</option>
               <option value="title_artist">{t('download.file.name_title_artist')}</option>
               <option value="title">{t('download.file.name_title_only')}</option>
             </Select>

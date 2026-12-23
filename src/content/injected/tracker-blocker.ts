@@ -15,9 +15,10 @@ import { finishLoadedVideoAds } from './utils/video-ad-fallback.js';
   let blockTrackers = false;
   let blockMusicAds = false;
   let blockVideoAds = false;
+  let blockDisplayAds = false;
   let stopPremiumPrefetch: (() => void) | undefined;
   let videoAdTimer: ReturnType<typeof setInterval> | undefined;
-  type BlockKind = 'tracker' | 'ad' | 'video-ad';
+  type BlockKind = 'tracker' | 'ad' | 'video-ad' | 'display-ad';
 
   function getDomain(url: string): string {
     try {
@@ -33,7 +34,7 @@ import { finishLoadedVideoAds } from './utils/video-ad-fallback.js';
     const domain = getDomain(url);
     window.dispatchEvent(new CustomEvent('vkify:blocked', {
       detail: kind !== 'tracker'
-        ? { kind: 'ad', domain, url, detail: kind === 'video-ad' ? 'Видеореклама · сетевой запрос' : 'Аудиореклама · сетевой запрос', method: 'network', section: kind === 'video-ad' ? 'block_recommendations_video' : 'block_music_ads' }
+        ? { kind: 'ad', domain, url, detail: kind === 'display-ad' ? 'Баннерная реклама · сетевой запрос' : kind === 'video-ad' ? 'Видеореклама · сетевой запрос' : 'Аудиореклама · сетевой запрос', method: 'network', section: kind === 'display-ad' ? 'block_feed_ads_api' : kind === 'video-ad' ? 'block_recommendations_video' : 'block_music_ads' }
         : { kind, domain, url, method: 'network' },
     }));
   }
@@ -49,6 +50,9 @@ import { finishLoadedVideoAds } from './utils/video-ad-fallback.js';
     if (!url || typeof url !== 'string') return null;
     let parsed: URL;
     try { parsed = new URL(url, location.href); } catch { return null; }
+    if (parsed.hostname === 'ad.mail.ru' && /^\/adq(?:\/|$)/.test(parsed.pathname)) {
+      return blockDisplayAds ? 'display-ad' : null;
+    }
     const isAudioAd = isMediaAdUrl(parsed);
     // Music ads are an independent setting: disabling it must not be silently
     // overridden just because these domains also appear in the tracker list.
@@ -343,6 +347,7 @@ import { finishLoadedVideoAds } from './utils/video-ad-fallback.js';
       }
     }
     if (typeof detail.block_music_ads === 'boolean') blockMusicAds = detail.block_music_ads;
+    if (typeof detail.block_feed_ads_api === 'boolean') blockDisplayAds = detail.block_feed_ads_api;
     if (typeof detail.block_recommendations_video === 'boolean') {
       blockVideoAds = detail.block_recommendations_video;
       stopPremiumPrefetch?.(); stopPremiumPrefetch = undefined;
@@ -359,7 +364,7 @@ import { finishLoadedVideoAds } from './utils/video-ad-fallback.js';
         videoAdTimer = setInterval(finish, 1000);
       }
     }
-    if (blockTrackers || blockMusicAds || blockVideoAds) {
+    if (blockTrackers || blockMusicAds || blockVideoAds || blockDisplayAds) {
       _globalsObserver.observe(document.documentElement, { childList: true, subtree: true });
     } else {
       _globalsObserver.disconnect();
@@ -400,6 +405,7 @@ import { finishLoadedVideoAds } from './utils/video-ad-fallback.js';
     blockTrackers = false;
     blockMusicAds = false;
     blockVideoAds = false;
+    blockDisplayAds = false;
     delete (window as Window & { __vkifyTrackerBlocker?: boolean }).__vkifyTrackerBlocker;
   };
   window.addEventListener('message', handleDestroy);

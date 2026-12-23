@@ -31,6 +31,8 @@ export function isTrackerUrl(value: string | URL, base = 'https://vk.ru/'): bool
     if (hosts.has(candidate)) return true;
   }
   if (host === 'sdk-api.apptracer.ru' && url.pathname.startsWith('/api/crash/')) return true;
+  if (host === 'privacy-cs.mail.ru'
+    && (url.pathname === '/static/sync-loader.js' || /^\/fp(?:\/|$)/.test(url.pathname))) return true;
   if (host === 'r3.mail.ru' && /^\/k(?:\/|$)/.test(url.pathname)) return true;
   if (isDomain(host, 'yandex.ru') && /^\/(?:metrika|metrica)(?:\/|$)/.test(url.pathname)) return true;
   if (isDomain(host, 'facebook.com') && /^\/tr(?:\/|$)/.test(url.pathname)) return true;

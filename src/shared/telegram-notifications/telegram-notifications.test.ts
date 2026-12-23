@@ -23,6 +23,21 @@ function okResponse(messageId = 42): Response {
 }
 
 describe('Telegram notifications', () => {
+  it('checks community membership, account, preview and recipient before delivery', async () => {
+    const settings = { ...configured, communityMessagesEnabled: true, communityOwnerId: '1', communityGroupIds: [10], communityPreview: false };
+    const fetchMock = vi.fn<typeof globalThis.fetch>().mockResolvedValue(okResponse());
+    const notifier = new BackgroundTelegramNotifier({ readSettings: async () => settings, fetch: fetchMock });
+    const payload = { type: 'community.message', title: 'Team', body: 'Unread',
+      data: { communityOwner: '1', communityGroupId: 10, preview: false, telegramRecipient: configured.chatId, telegramBotId: '123456789' } };
+    for (const change of [{ communityOwner: '2' }, { communityGroupId: 20 }, { preview: true }, { telegramRecipient: 'other' }, { telegramBotId: 'other' }]) {
+      expect(await notifier.send({ ...payload, data: { ...payload.data, ...change } })).toMatchObject({ reason: 'filtered' });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await notifier.send(payload)).toMatchObject({ status: 'sent' });
+    settings.communityGroupIds = [];
+    expect(await notifier.send(payload)).toMatchObject({ reason: 'filtered' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
   it('uploads settings as a JSON document, without falling back to a text notification', async () => {
     const fetchMock = vi.fn<typeof globalThis.fetch>().mockResolvedValue(okResponse());
     const notifier = new BackgroundTelegramNotifier({ readSettings: async () => configured, fetch: fetchMock });

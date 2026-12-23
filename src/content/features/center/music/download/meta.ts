@@ -32,7 +32,7 @@ export async function fetchLyrics(artist: string, title: string, duration?: numb
 export async function buildMeta(entry: TrackEntry, cfg: DownloadSettings): Promise<Id3Meta | null> {
   if (!cfg.id3 && !cfg.lyrics) return null;
 
-  const meta: Id3Meta = { title: entry.title, artist: entry.performer };
+  const meta: Id3Meta = { title: entry.title, artist: entry.performer, ...(cfg.id3 && entry.album ? { album: entry.album } : {}) };
   const tasks: Promise<void>[] = [];
 
   if (cfg.id3 && entry.coverUrl) {

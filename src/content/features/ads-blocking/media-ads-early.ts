@@ -5,7 +5,7 @@ import { dispatchPageEvent } from '@/content/utils/page-event.js';
 
 /** Install campaign interception before VK boots its advertising SDK. */
 export function startMediaAdsEarly(): void {
-  const keys = ['block_music_ads', 'block_recommendations_video'];
+  const keys = ['block_music_ads', 'block_recommendations_video', 'block_trackers', 'block_feed_ads_api'];
   void chrome.storage.local.get(keys).then(async settings => {
     if (!keys.some(key => settings[key] !== false)) return;
     const scripts = [InjectedScript.TRACKER_BLOCKER, ...(settings.block_music_ads !== false ? [InjectedScript.MUSIC_CATALOG_BLOCKER] : [])];

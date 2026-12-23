@@ -24,6 +24,8 @@ export interface FunctionEntry {
 }
 
 export const FUNCTIONS: FunctionEntry[] = [
+  { id: 'community-inbox', title: 'Входящие сообществ', desc: 'Сводки сообщений групп и пересылка в Telegram', tab: 'center', keywords: ['community', 'inbox', 'admin', 'сообщества', 'уведомления', 'админ', 'telegram'] },
+  { id: 'community_sidebar_groups', title: 'Больше сообществ в меню', desc: 'До 50 дополнительных ссылок на сообщества', tab: 'center', keywords: ['groups', 'sidebar', 'меню', 'группы', 'пять'] },
   { id: 'video_message_viewer', title: 'Увеличение кружочков', desc: 'Крупный плеер, перемотка и полноэкранный режим', tab: 'center', keywords: ['video', 'circle', 'fullscreen', 'кружочки', 'видеосообщения', 'перемотка'] },
   { id: 'document-catalog', title: 'Каталог документов', desc: 'Поиск, теги, загрузка и управление документами', tab: 'center', keywords: ['document', 'docs', 'file', 'upload', 'документы', 'файлы', 'загрузить', 'теги'] },
   { id: 'video-catalog', title: 'Каталог сохранённых видео', desc: 'Поиск, альбомы и загрузка своих видео', tab: 'center', keywords: ['video', 'catalog', 'upload', 'видео', 'загрузить', 'видеотека'] },

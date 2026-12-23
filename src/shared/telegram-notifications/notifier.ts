@@ -68,6 +68,14 @@ export class BackgroundTelegramNotifier implements TelegramNotifier {
     if (!settings.enabled && payload.type !== 'system.test') {
       return { success: true, status: 'skipped', reason: 'disabled' };
     }
+    if (payload.type === 'community.message' && (!settings.communityMessagesEnabled
+      || payload.data?.communityOwner !== settings.communityOwnerId
+      || !settings.communityGroupIds?.includes(Number(payload.data?.communityGroupId))
+      || payload.data?.preview !== settings.communityPreview
+      || payload.data?.telegramRecipient !== settings.chatId
+      || payload.data?.telegramBotId !== settings.botToken.split(':')[0])) {
+      return { success: true, status: 'skipped', reason: 'filtered' };
+    }
     if (payload.type.startsWith('spy.')) {
       const allowed = payload.type.startsWith('spy.profile.') ? settings.spyProfileEnabled !== false
         : payload.type === 'spy.online' || payload.type === 'spy.offline' ? settings.spyOnlineEnabled !== false

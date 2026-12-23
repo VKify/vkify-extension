@@ -7,6 +7,7 @@ import SubpageHost from '@/popup/components/ui/SubpageHost.js';
 import SubscriptionsPage from './SubscriptionsPage.js';
 import GroupParserPage from './GroupParserPage.js';
 import DiscussionPage from './DiscussionPage.js';
+import CommunityInboxPage from './CommunityInboxPage.js';
 import { MoveHorizontalIcon, ChevronRightIcon, CommunitiesIcon, GlobeIcon, SidebarIcon } from '@/popup/components/icons/Icons.js';
 
 /**
@@ -16,7 +17,9 @@ import { MoveHorizontalIcon, ChevronRightIcon, CommunitiesIcon, GlobeIcon, Sideb
 export default function CommunitiesPage(): React.ReactElement {
   const { t } = useTranslation('center');
   return (
-    <SubpageHost subpages={[{ id: 'subscriptions-overview', title: t('subscriptions.title'), subtitle: t('subscriptions.description'),
+    <SubpageHost subpages={[{ id: 'community-inbox', title: t('community_inbox.title'), subtitle: t('community_inbox.subtitle'),
+      icon: <CommunitiesIcon className="w-5 h-5" />, anchors: ['community-inbox', 'community_inbox_enabled', 'community_sidebar_groups'], render: () => <CommunityInboxPage /> },
+      { id: 'subscriptions-overview', title: t('subscriptions.title'), subtitle: t('subscriptions.description'),
       icon: <CommunitiesIcon className="w-5 h-5" />, anchors: ['subscriptions-overview'], render: () => <SubscriptionsPage /> },
       { id: 'group-members-parser', title: t('parser.title'), icon: <CommunitiesIcon className="w-5 h-5" />,
         anchors: ['group-members-parser'], render: () => <GroupParserPage /> },
@@ -26,6 +29,8 @@ export default function CommunitiesPage(): React.ReactElement {
     <div className="space-y-4">
       <SettingsSection title={t('tools.api_title')} description={t('tools.communities_api_desc')}
         icon={<GlobeIcon className="w-5 h-5" />} className="ct-api-section">
+        <NavRow subpage="community-inbox" title={t('community_inbox.title')} description={t('community_inbox.subtitle')}
+          icon={<CommunitiesIcon className="w-5 h-5" />} />
         <NavRow subpage="subscriptions-overview" title={t('subscriptions.title')} description={t('subscriptions.description')}
           icon={<CommunitiesIcon className="w-5 h-5" />} />
         <NavRow subpage="group-members-parser" title={t('parser.title')} description={t('parser.description')}

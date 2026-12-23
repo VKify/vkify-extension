@@ -16,6 +16,22 @@ function setup() {
 }
 
 describe('durable Telegram delivery', () => {
+  it.each(['disconnect', 'account', 'preview', 'disabled'] as const)('pauses queued community delivery after %s changes', async change => {
+    const f = setup();
+    Object.assign(f.settings, { communityMessagesEnabled: true, communityOwnerId: '1', communityGroupIds: [10], communityPreview: false });
+    f.send.mockResolvedValueOnce({ success: false, status: 'error', error: 'Offline' });
+    const queue = new PersistentTelegramQueue(f.deps);
+    await queue.send({ type: 'community.message', title: 'Team', body: 'Unread', dedupeKey: 'community:1:10:7:5',
+      data: { communityOwner: '1', communityGroupId: 10, preview: false, telegramRecipient: '456', telegramBotId: '123' } });
+    await queue.drain();
+    expect(f.send).toHaveBeenCalledTimes(1);
+    if (change === 'disconnect') f.settings.communityGroupIds = [];
+    if (change === 'account') f.settings.communityOwnerId = '2';
+    if (change === 'preview') f.settings.communityPreview = true;
+    if (change === 'disabled') f.settings.communityMessagesEnabled = false;
+    f.advance(6000); await queue.drain();
+    expect(f.send).toHaveBeenCalledTimes(1);
+  });
   it('acknowledges durable acceptance before delivery and stores Telegram receipts', async () => {
     const f = setup();
     f.send.mockImplementation(async () => {

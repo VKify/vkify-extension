@@ -8,6 +8,7 @@ import { buildMeta, buildId3Tag } from './meta.js';
 import { fetchAndEncode, fetchOriginal } from './encoder.js';
 import type { TrackEntry } from './types.js';
 import { t } from '@/content/i18n/index.js';
+import { resolveAlbum } from './album.js';
 
 /** Результат конвейера: части файла + расширение и MIME для сохранения. */
 export interface TrackFile {
@@ -56,7 +57,9 @@ export async function produceTrack(
   }
   if (!url) throw new Error(t('music.link_unavailable'));
 
-  const filename = buildFilename(entry.performer, entry.title, cfg.filenameFormat);
+  if (!entry.album && (cfg.format === 'mp3' && cfg.id3 || cfg.filenameFormat.includes('album'))) entry.album = await resolveAlbum(entry.trackId);
+  if (signal?.aborted) throw new DOMException(t('music.cancelled'), 'AbortError');
+  const filename = buildFilename(entry.performer, entry.title, cfg.filenameFormat, entry.album);
 
   // Сохраняем исходное аудио (или ремукс HLS), не добавляя метаданные.
   if (cfg.format === 'original') {

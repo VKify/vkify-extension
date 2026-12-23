@@ -13,7 +13,9 @@ vi.mock('./encoder.js', () => ({
 vi.mock('../../_shared/index.js', () => ({ sanitizeFilename: (s: string) => s }));
 vi.mock('@/content/i18n/index.js', () => ({ t: (s: string) => s }));
 
-const sendMessage = vi.fn(async (message: { type: string }) => message.type === 'AUDIO_FETCH_COVER'
+const sendMessage = vi.fn(async (message: { type: string }) => message.type === 'VK_API_CALL'
+  ? { success: true, data: [{ id: 42, owner_id: 7, album: { title: 'Release' } }] }
+  : message.type === 'AUDIO_FETCH_COVER'
   ? { success: true, dataB64: btoa('cover bytes'), mime: 'image/jpeg' }
   : { success: true, lyrics: 'Текст песни' });
 const settings = { audio_download_id3: true, audio_download_lyrics: true };
@@ -45,9 +47,18 @@ it('embeds artwork and lyrics from full metadata when downloading an album track
   const raw = new TextDecoder('latin1').decode(bytes);
   expect(raw).toContain('APIC');
   expect(raw).toContain('USLT');
+  expect(raw).toContain('TALB');
   expect(raw).toContain('cover bytes');
-  expect(new TextDecoder('utf-16le').decode(new Uint8Array(result.parts[0] as Uint8Array))).toContain('Текст песни');
+  // Decode the USLT text at its own byte boundary, independent of preceding frames.
+  expect(new TextDecoder('utf-16le').decode(bytes.slice(raw.indexOf('USLT') + 18))).toContain('Текст песни');
   expect(Array.from(bytes.slice(-3))).toEqual([0xff, 0xfb, 0x90]);
+});
+
+it('includes the release album in the downloaded filename and MP3 tags', async () => {
+  vi.stubGlobal('chrome', { runtime: { sendMessage }, storage: { local: { get: vi.fn(async () => ({ ...settings, audio_download_filename: 'artist_title_album' })) } } });
+  const result = await produceTrack(entry(), vi.fn());
+  expect(result.filename).toBe("A & B - Song's title - Release");
+  expect(new TextDecoder('latin1').decode(partsToBytes(result.parts))).toContain('TALB');
 });
 
 it('keeps the album artwork when reload_audios omits it', async () => {

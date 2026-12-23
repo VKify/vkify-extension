@@ -35,6 +35,8 @@ export const PRESERVED_KEYS: readonly string[] = [
   'group_parser_ledger',
   'telegram_delivery_queue',
   'spy_message_cache',
+  'community_inbox_accounts',
+  'community_inbox_state',
   // Локальные профили оформления — пользовательские пресеты, не должны
   // теряться при «Сбросить настройки» и не относятся к settings-state.
   StorageKey.APPEARANCE_PROFILES,
