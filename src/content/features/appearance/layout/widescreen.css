@@ -4,6 +4,12 @@ html:is([data-vkify-content_width], [data-vkify-edge_sidebar]) [data-vkify-photo
   --vkui_internal--max-inline-size: 100% !important;
   max-inline-size: 100% !important;
 }
+/* The album title/action block is a sibling of the photo virtualizer and
+   keeps its own native 871px cap. */
+html:is([data-vkify-content_width], [data-vkify-edge_sidebar]) [data-vkify-photo-header-width] {
+  --vkui_internal--max-inline-size: 100% !important;
+  max-inline-size: 100% !important;
+}
 
 /* VK retains pixel widths even after the container grows. Distribute each
    native row proportionally; its full-width separators still delimit rows.

@@ -128,6 +128,29 @@ it('updates community/feed context on identity changes without reading geometry'
   expect(rect).not.toHaveBeenCalled();
 });
 
+it('marks only the album header width cap belonging to a photo section', async () => {
+  document.documentElement.setAttribute('data-vkify-content_width', '');
+  document.body.innerHTML = `
+    <main id="spa_layout_content">
+      <section id="album">
+        <div class="vkui-max-inline-size" id="header-width"><h2>Wallpapers</h2></div>
+        <div class="vkui-max-inline-size" id="grid-width">
+          <div class="vkui-inline-size" data-sortable-id="1"><a href="/photo-1_1"></a></div>
+        </div>
+        <div class="vkui-max-inline-size" id="unrelated-width"><p>Unrelated</p></div>
+      </section>
+    </main>`;
+  stop = startStyleRelations();
+  await settle();
+  expect(document.getElementById('header-width')!.hasAttribute('data-vkify-photo-header-width')).toBe(true);
+  expect(document.getElementById('grid-width')!.hasAttribute('data-vkify-photo-grid-width')).toBe(true);
+  expect(document.getElementById('unrelated-width')!.hasAttribute('data-vkify-photo-header-width')).toBe(false);
+  document.documentElement.removeAttribute('data-vkify-content_width');
+  await settle();
+  expect(document.querySelector('[data-vkify-photo-header-width]')).toBeNull();
+  expect(document.querySelector('[data-vkify-photo-grid-width]')).toBeNull();
+});
+
 it('avoids document and body scans on discussion updates while keeping moved ancestors current', async () => {
   for (const flag of ['hide_profile_right_column', 'communities_swap_columns', 'hide_feed_right_column']) document.documentElement.setAttribute(`data-vkify-${flag}`, '');
   document.body.innerHTML = '<main><div id="first"><header data-testid="profile-header"></header><div id="group_tabs"></div></div><div id="second"></div><div id="comments"></div></main>';

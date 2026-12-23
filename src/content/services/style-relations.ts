@@ -92,6 +92,11 @@ function photoSection(anchor: Element): Element | null {
   const section = anchor.closest('section');
   return section?.closest('#spa_layout_content') ? section : null;
 }
+function photoHeaderWidth(section: Element): Element[] {
+  const heading = section.querySelector('h1, h2');
+  const width = heading?.closest('.vkui-max-inline-size');
+  return width ? [width] : [];
+}
 const INDEXED_RULES: IndexedRule[] = [
   {
     flags: ['content_width', 'edge_sidebar'], attribute: 'data-vkify-photo-section',
@@ -107,6 +112,14 @@ const INDEXED_RULES: IndexedRule[] = [
     select: anchor => photoSection(anchor)
       ? ancestorsOf(anchor).filter(el => el.matches('.vkui-max-inline-size') && !!el.closest('#spa_layout_content'))
       : [],
+  },
+  {
+    flags: ['content_width', 'edge_sidebar'], attribute: 'data-vkify-photo-header-width',
+    selector: 'a[href^="/photo"]',
+    select: anchor => {
+      const section = photoSection(anchor);
+      return section ? photoHeaderWidth(section) : [];
+    },
   },
   { flags: ['communities_swap_columns'], attribute: 'data-vkify-has-group-tabs', selector: '#group_tabs', select: ancestorsOf },
   { flags: ['communities_swap_columns'], attribute: 'data-vkify-has-community-cover', selector: '[data-testid="communityheader_cover"]', select: ancestorsOf },
