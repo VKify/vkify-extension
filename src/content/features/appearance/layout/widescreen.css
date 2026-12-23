@@ -1,4 +1,23 @@
 /* Ширина контента */
+/* Both the album and the all-photos section have nested native width caps. */
+html:is([data-vkify-content_width], [data-vkify-edge_sidebar]) [data-vkify-photo-grid-width] {
+  --vkui_internal--max-inline-size: 100% !important;
+  max-inline-size: 100% !important;
+}
+
+/* VK retains pixel widths even after the container grows. Distribute each
+   native row proportionally; its full-width separators still delimit rows.
+   atan2/tan converts the native pixel width to a unitless flex weight.
+   A positive basis keeps single-photo rows separate from zero-height breaks.
+   Keep native row heights and virtual spacers: scrolling depends on them.
+   Images retain their native object-fit: cover; drag transforms stay native. */
+html:is([data-vkify-content_width], [data-vkify-edge_sidebar]) [data-vkify-photo-section] .vkui-inline-size[data-sortable-id] {
+  flex-basis: 1px !important;
+  flex-grow: tan(atan2(var(--vkui_internal--inline-size, 1px), 1px)) !important;
+  flex-shrink: 1 !important;
+  min-inline-size: 0 !important;
+}
+
 html[data-vkify-content_width] #page_header,
 html[data-vkify-content_width] #page_layout,
 html[data-vkify-content_width] #footer_wrap {
