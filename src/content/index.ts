@@ -14,7 +14,22 @@ import { applyInjectedCssFromMirror } from './core/injected-css-mirror.js';
 import { applyThemeFromMirror, reconcileThemeEarlyFromStorage } from './features/appearance/theme/mirror.js';
 import { applyFontLinkFromMirror } from './features/appearance/font/index.js';
 import { applyCustomLogoFromMirror, reconcileCustomLogoEarlyFromStorage } from './features/appearance/layout/custom-logo-early.js';
+import { isExtensionExcludedHost } from '../shared/constants/host-scope.js';
 
+declare global {
+  interface Window {
+    __VKify_debug?: VKifyApp;
+  }
+}
+
+if (isExtensionExcludedHost()) {
+  // Static CSS is still declared by the manifest on matching VK hosts.
+  // Remove mirrored extension state before it can affect the page.
+  for (const attribute of [...document.documentElement.attributes]) {
+    if (attribute.name.startsWith('data-vkify-')) document.documentElement.removeAttribute(attribute.name);
+  }
+  document.querySelectorAll('style[id^="vkify-"]').forEach(style => style.remove());
+} else {
 // Apply everything CSS-related synchronously, before first paint, from the
 // localStorage mirrors — so feature CSS, dynamically-injected CSS (width, offset,
 // avatar radius, fonts, image background) and the custom theme all take effect
@@ -118,15 +133,7 @@ if (document.readyState === 'loading') {
   safeInit();
 }
 
-// Debug handle — stripped from production builds by Vite (import.meta.env.DEV → false).
-// Never expose the app instance to the page context in production: the VK page can
-// call featureManager.disable() or access storage through window.VKify.
-declare global {
-  interface Window {
-    __VKify_debug?: VKifyApp;
-  }
-}
-
 if (import.meta.env.DEV) {
   window.__VKify_debug = app;
+}
 }

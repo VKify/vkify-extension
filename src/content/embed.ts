@@ -2,6 +2,7 @@ import { installExtApi } from '../shared/ext-api.js';
 import { syncWithRoute } from './embed/host.js';
 import { startMenuObserver } from './embed/menu-item.js';
 import { startThemeMenuLoader } from './embed/theme-menu-loader.js';
+import { isExtensionExcludedHost } from '../shared/constants/host-scope.js';
 
 /**
  * Точка входа embed-моста (content-script на /vkify_settings). Внедряет popup
@@ -9,6 +10,9 @@ import { startThemeMenuLoader } from './embed/theme-menu-loader.js';
  * (menu-item.ts). Здесь — инициализация API, отслеживание SPA-навигации и boot.
  */
 
+if (isExtensionExcludedHost()) {
+  document.querySelectorAll('style[id^="vkify-"]').forEach(style => style.remove());
+} else {
 installExtApi(); // cross-browser chrome/browser normalisation — before any chrome.* call
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -66,4 +70,5 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', boot, { once: true });
 } else {
   boot();
+}
 }

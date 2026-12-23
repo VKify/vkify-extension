@@ -1,15 +1,15 @@
 import {
   PROTECTION_SETTING_KEYS, PROTECTION_MAIN_ID, PROTECTION_RELAY_ID,
-  PROTECTION_MATCHES, protectionSettings, protectionSettingFile,
+  PROTECTION_MATCHES, PROTECTION_EXCLUDE_MATCHES, protectionSettings, protectionSettingFile,
 } from '@/shared/constants/protection-startup.js';
 
 // The build emits packaged boolean initializers. No generated/evaluated code or page storage is used.
 export function protectionRegistration(data: Record<string, unknown>): chrome.scripting.RegisteredContentScript[] {
   const settings = protectionSettings(data);
   return [
-    { id: PROTECTION_RELAY_ID, matches: PROTECTION_MATCHES, js: ['protection-relay.js'],
+    { id: PROTECTION_RELAY_ID, matches: PROTECTION_MATCHES, excludeMatches: PROTECTION_EXCLUDE_MATCHES, js: ['protection-relay.js'],
       world: 'ISOLATED', runAt: 'document_start', allFrames: true, persistAcrossSessions: true },
-    { id: PROTECTION_MAIN_ID, matches: PROTECTION_MATCHES,
+    { id: PROTECTION_MAIN_ID, matches: PROTECTION_MATCHES, excludeMatches: PROTECTION_EXCLUDE_MATCHES,
       js: ['injected/protection-settings.js',
         ...PROTECTION_SETTING_KEYS.filter(key => settings[key]).map(protectionSettingFile),
         'injected/protection-native.js'],
@@ -49,6 +49,7 @@ export class ProtectionRegistration {
       item.world !== script.world || item.runAt !== script.runAt || item.allFrames !== script.allFrames
       || item.persistAcrossSessions !== script.persistAcrossSessions
       || JSON.stringify(item.js) !== JSON.stringify(script.js) || JSON.stringify(item.matches) !== JSON.stringify(script.matches)
+      || JSON.stringify(item.excludeMatches) !== JSON.stringify(script.excludeMatches)
     )));
     // updateContentScripts replaces the declaration without an unregister/register protection gap.
     if (changed.length) await chrome.scripting.updateContentScripts(changed);

@@ -11,6 +11,7 @@ export const NATIVE_PROTECTION_MARKER = 'data-vkify-native-protection';
 export const PROTECTION_MAIN_ID = 'vkify-protection-main';
 export const PROTECTION_RELAY_ID = 'vkify-protection-relay';
 export const PROTECTION_MATCHES = ['https://*.vk.ru/*', 'https://vkvideo.ru/*', 'https://*.vkvideo.ru/*'];
+export const PROTECTION_EXCLUDE_MATCHES = ['https://ads.vk.ru/*', 'https://*.ads.vk.ru/*'];
 
 export function protectionSettings(data: Record<string, unknown>): Record<string, boolean> {
   return Object.fromEntries(PROTECTION_SETTING_KEYS.map(key => [key,

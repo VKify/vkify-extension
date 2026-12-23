@@ -22,6 +22,7 @@ it('registers configured filters in MAIN at document_start and the collector in 
   expect(registered).toHaveLength(2);
   const main = registered.find(script => script.id === PROTECTION_MAIN_ID)!;
   expect(main).toMatchObject({ world: 'MAIN', runAt: 'document_start', allFrames: true, persistAcrossSessions: true });
+  expect(main.excludeMatches).toContain('https://ads.vk.ru/*');
   expect(main.js![0]).toBe('injected/protection-settings.js');
   expect(main.js![main.js!.length - 1]).toBe('injected/protection-native.js');
   expect(main.js).not.toContain(protectionSettingFile('block_trackers'));
