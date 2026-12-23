@@ -4,9 +4,9 @@ html:is([data-vkify-content_width], [data-vkify-edge_sidebar]) [data-vkify-photo
   --vkui_internal--max-inline-size: 100% !important;
   max-inline-size: 100% !important;
 }
-/* The album title/action block is a sibling of the photo virtualizer and
-   keeps its own native 871px cap. */
-html:is([data-vkify-content_width], [data-vkify-edge_sidebar]) [data-vkify-photo-header-width] {
+/* VK gives the album separator, controls and photo virtualizer separate
+   native 871px caps. They must grow as one album layout. */
+html:is([data-vkify-content_width], [data-vkify-edge_sidebar]) [data-vkify-photo-layout-width] {
   --vkui_internal--max-inline-size: 100% !important;
   max-inline-size: 100% !important;
 }

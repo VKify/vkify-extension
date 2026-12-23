@@ -92,10 +92,12 @@ function photoSection(anchor: Element): Element | null {
   const section = anchor.closest('section');
   return section?.closest('#spa_layout_content') ? section : null;
 }
-function photoHeaderWidth(section: Element): Element[] {
-  const heading = section.querySelector('h1, h2');
-  const width = heading?.closest('.vkui-max-inline-size');
-  return width ? [width] : [];
+function photoLayoutWidths(section: Element): Element[] {
+  return [...section.querySelectorAll('.vkui-max-inline-size')].filter(element => {
+    const maxInlineSize = (element as HTMLElement).style.getPropertyValue('--vkui_internal--max-inline-size');
+    return maxInlineSize === '871px'
+      || !!element.querySelector('h1, h2, [data-testid="community-album-comments-link"], [data-sortable-id]');
+  });
 }
 const INDEXED_RULES: IndexedRule[] = [
   {
@@ -114,11 +116,11 @@ const INDEXED_RULES: IndexedRule[] = [
       : [],
   },
   {
-    flags: ['content_width', 'edge_sidebar'], attribute: 'data-vkify-photo-header-width',
+    flags: ['content_width', 'edge_sidebar'], attribute: 'data-vkify-photo-layout-width',
     selector: 'a[href^="/photo"]',
     select: anchor => {
       const section = photoSection(anchor);
-      return section ? photoHeaderWidth(section) : [];
+      return section ? photoLayoutWidths(section) : [];
     },
   },
   { flags: ['communities_swap_columns'], attribute: 'data-vkify-has-group-tabs', selector: '#group_tabs', select: ancestorsOf },

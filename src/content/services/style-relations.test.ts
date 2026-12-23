@@ -128,7 +128,7 @@ it('updates community/feed context on identity changes without reading geometry'
   expect(rect).not.toHaveBeenCalled();
 });
 
-it('marks only the album header width cap belonging to a photo section', async () => {
+it('marks only the native album width caps belonging to a photo section', async () => {
   document.documentElement.setAttribute('data-vkify-content_width', '');
   document.body.innerHTML = `
     <main id="spa_layout_content">
@@ -137,17 +137,19 @@ it('marks only the album header width cap belonging to a photo section', async (
         <div class="vkui-max-inline-size" id="grid-width">
           <div class="vkui-inline-size" data-sortable-id="1"><a href="/photo-1_1"></a></div>
         </div>
-        <div class="vkui-max-inline-size" id="unrelated-width"><p>Unrelated</p></div>
+        <div class="vkui-max-inline-size" id="native-separator" style="--vkui_internal--max-inline-size:871px"></div>
+        <div class="vkui-max-inline-size" id="unrelated-width" style="--vkui_internal--max-inline-size:500px"><p>Unrelated</p></div>
       </section>
     </main>`;
   stop = startStyleRelations();
   await settle();
-  expect(document.getElementById('header-width')!.hasAttribute('data-vkify-photo-header-width')).toBe(true);
+  expect(document.getElementById('header-width')!.hasAttribute('data-vkify-photo-layout-width')).toBe(true);
   expect(document.getElementById('grid-width')!.hasAttribute('data-vkify-photo-grid-width')).toBe(true);
-  expect(document.getElementById('unrelated-width')!.hasAttribute('data-vkify-photo-header-width')).toBe(false);
+  expect(document.getElementById('native-separator')!.hasAttribute('data-vkify-photo-layout-width')).toBe(true);
+  expect(document.getElementById('unrelated-width')!.hasAttribute('data-vkify-photo-layout-width')).toBe(false);
   document.documentElement.removeAttribute('data-vkify-content_width');
   await settle();
-  expect(document.querySelector('[data-vkify-photo-header-width]')).toBeNull();
+  expect(document.querySelector('[data-vkify-photo-layout-width]')).toBeNull();
   expect(document.querySelector('[data-vkify-photo-grid-width]')).toBeNull();
 });
 
