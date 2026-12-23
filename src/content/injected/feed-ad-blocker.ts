@@ -60,7 +60,7 @@ import { installProfilePromoBanner } from './profile-promo-banner.js';
   } }));
   const stopMessengerPromo = installMessengerBrowserPromo(() => blockBrowserPromo, reportMessengerPromo);
   let blockFeedRecommendations = initial.block_recommendations_feed === true;
-  const stopLegacyFeedRight = installLegacyFeedRight(() => blockFeedRecommendations, title => {
+  const stopLegacyFeedRight = installLegacyFeedRight(() => blockFeedAds || blockFeedRecommendations, title => {
     window.dispatchEvent(new CustomEvent('vkify:blocked', { detail: {
       kind: 'ad', method: 'api', domain: 'VK API', section: 'block_recommendations_feed',
       url: '/al_feed_right_block.php', detail: title, trigger: 'featured_promo_game',
@@ -218,7 +218,7 @@ import { installProfilePromoBanner } from './profile-promo-banner.js';
     const title = typeof block.title === 'string' ? block.title.slice(0, 300) : 'Игровой промоблок в ленте';
     window.dispatchEvent(new CustomEvent('vkify:blocked', { detail: {
       kind: 'ad', method: 'api', domain: 'VK API', url: '/method/newsfeed.getRightBlock',
-      section: 'block_recommendations_feed', detail: title, trigger,
+      section: blockFeedAds ? 'block_feed_ads_api' : 'block_recommendations_feed', detail: title, trigger,
       payload: JSON.stringify({ api_method: 'newsfeed.getRightBlock', frb_type: trigger, title }),
     } }));
     return true;
@@ -244,7 +244,7 @@ import { installProfilePromoBanner } from './profile-promo-banner.js';
       const method = map.get(String(item?.id));
       if (blockBrowserPromo && method === 'internal.getWebLeftMenu') {
         const before = JSON.stringify(item?.body); filterMenu(item?.body); changed = JSON.stringify(item?.body) !== before || changed;
-      } else if (blockFeedRecommendations && method === 'newsfeed.getRightBlock') changed = filterRightBlock(item?.body) || changed;
+      } else if ((blockFeedAds || blockFeedRecommendations) && method === 'newsfeed.getRightBlock') changed = filterRightBlock(item?.body) || changed;
       else if ((blockFeedAds || blockFeedRecommendations) && FEED_METHODS.has(method)) changed = filterFeedResponse(item?.body, '/method/' + method, method) || changed;
     }
     if (!changed) return response;
@@ -258,7 +258,7 @@ import { installProfilePromoBanner } from './profile-promo-banner.js';
     const method = vkApiMethod(url, location.href);
     if (!method) return response;
     const menu = blockBrowserPromo && method === 'internal.getWebLeftMenu';
-    const rightBlock = blockFeedRecommendations && method === 'newsfeed.getRightBlock';
+    const rightBlock = (blockFeedAds || blockFeedRecommendations) && method === 'newsfeed.getRightBlock';
     const known = (blockFeedAds || blockFeedRecommendations) && FEED_METHODS.has(method);
     const mode = !menu && !rightBlock && !known && (blockFeedAds || blockFeedRecommendations) && response.ok &&
       /^application\/(?:[\w.+-]+\+)?json\b/i.test(response.headers.get('content-type') ?? '')
@@ -268,7 +268,7 @@ import { installProfilePromoBanner } from './profile-promo-banner.js';
     try {
       const data = (mode === 'probe' ? await readFeedProbe(response) : await response.clone().json()) as FeedApiResponse;
       // Recheck after awaiting: disabling protection must take effect in-flight too.
-      if (menu ? !blockBrowserPromo : rightBlock ? !blockFeedRecommendations : (!blockFeedAds && !blockFeedRecommendations)) return response;
+      if (menu ? !blockBrowserPromo : rightBlock ? (!blockFeedAds && !blockFeedRecommendations) : (!blockFeedAds && !blockFeedRecommendations)) return response;
       if (mode && (data === undefined || !discovery.inspect(method, data))) {
         if (data === undefined) discovery.report(method, 'probe-limit-or-invalid-json');
         return response;
@@ -293,7 +293,7 @@ import { installProfilePromoBanner } from './profile-promo-banner.js';
   const restorePrefetch = interceptFeedPrefetch(window, entry => {
     if (blockBrowserPromo && filterMessengerBrowserPromo(entry.method, entry.response)) reportMessengerPromo();
     if (blockBrowserPromo && entry.method === 'internal.getWebLeftMenu') filterMenu(entry as FeedApiResponse);
-    if (blockFeedRecommendations && entry.method === 'newsfeed.getRightBlock') filterRightBlock(entry);
+    if ((blockFeedAds || blockFeedRecommendations) && entry.method === 'newsfeed.getRightBlock') filterRightBlock(entry);
     if (!blockFeedAds && !blockFeedRecommendations) return;
     const method = vkApiMethod('/method/' + entry.method, location.href);
     if (!method) return;

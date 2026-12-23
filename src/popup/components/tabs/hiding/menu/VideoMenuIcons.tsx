@@ -9,6 +9,7 @@ function Icon28HeartHandsOutline(): React.ReactElement { return <svg aria-hidden
 function KidsIcon(): React.ReactElement { return <span aria-hidden="true" data-native-icon="vk_video_kids_icon_white" className="block w-5 h-5" style={{ backgroundColor: 'currentColor', maskImage: `url(${kidsIcon})`, maskSize: 'contain', maskRepeat: 'no-repeat' }} />; }
 
 export const VIDEO_MENU_ICONS: Record<string, React.ComponentType<{ width?: number; height?: number }>> = {
+  'main_menu_new_year': Icon28FlashOutline,
   'main_menu_vk_live': Icon28LiveBadgeVkVideoOutline,
   'main_menu_trends': Icon28HomeOutline,
   'main_menu_popular_trends': Icon28FlashOutline,

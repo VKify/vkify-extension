@@ -6,7 +6,8 @@ const object = (value: unknown): RecordValue | undefined =>
 export function removeFeedRightPromo(value: unknown): RecordValue | null {
   const response = object(object(value)?.response);
   const block = object(response?.block);
-  if (!response || !block || (block.frb_type !== 'frb_featured_promo_game' && block.type !== 'recommended_app')) return null;
+  if (!response || !block || (block.frb_type !== 'frb_featured_promo_game'
+    && !['recommended_app', 'promo_banner', 'sale_day'].includes(String(block.type)))) return null;
   delete response.block;
   return block;
 }

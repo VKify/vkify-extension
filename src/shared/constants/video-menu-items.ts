@@ -1,6 +1,7 @@
 /** Native sidebar order, including separators anchored to the following stable item. */
 export const VIDEO_MENU_IDS: readonly string[] = [
   "main_menu_trends",
+  "main_menu_new_year",
   "main_menu_popular_trends",
   "main_menu_clips",
   "main_menu_for_kids",
@@ -48,25 +49,31 @@ export const VIDEO_MENU_ITEMS: readonly VideoMenuItem[] = [
     "id": "main_menu_trends",
     "name": "home",
     "group": "main",
-    "selector": "[data-testid=\"main_menu_trends\"]"
+    "selector": "[data-testid=\"main_menu_trends\"], a[href=\"https://vkvideo.ru/\"], a[href=\"/\"]"
+  },
+  {
+    "id": "main_menu_new_year",
+    "name": "new_year",
+    "group": "main",
+    "selector": "[data-testid=\"main_menu_new_year\"], a[href=\"https://vkvideo.ru/new_year\"], a[href=\"/new_year\"]"
   },
   {
     "id": "main_menu_popular_trends",
     "name": "trends",
     "group": "main",
-    "selector": "[data-testid=\"main_menu_popular_trends\"]"
+    "selector": "[data-testid=\"main_menu_popular_trends\"], a[href=\"https://vkvideo.ru/trends\"], a[href=\"/trends\"]"
   },
   {
     "id": "main_menu_clips",
     "name": "clips",
     "group": "main",
-    "selector": "[data-testid=\"main_menu_clips\"], [data-testid=\"main_menu_clips_reorder\"]"
+    "selector": "[data-testid=\"main_menu_clips\"], [data-testid=\"main_menu_clips_reorder\"], a[href=\"https://vkvideo.ru/clips\"], a[href=\"/clips\"]"
   },
   {
     "id": "main_menu_for_kids",
     "name": "kids",
     "group": "main",
-    "selector": "[data-testid=\"main_menu_for_kids\"]"
+    "selector": "[data-testid=\"main_menu_for_kids\"], a[href=\"https://vkvideo.ru/for_kids\"], a[href=\"/for_kids\"]"
   },
   {
     "id": "main_menu_vk_live",
@@ -85,19 +92,19 @@ export const VIDEO_MENU_ITEMS: readonly VideoMenuItem[] = [
     "id": "main_menu_my_history",
     "name": "history",
     "group": "personal",
-    "selector": "[data-testid=\"main_menu_my_history\"]"
+    "selector": "[data-testid=\"main_menu_my_history\"], a[href=\"https://vkvideo.ru/history\"], a[href=\"/history\"]"
   },
   {
     "id": "main_menu_my_bookmarks",
     "name": "later",
     "group": "personal",
-    "selector": "[data-testid=\"main_menu_my_bookmarks\"]"
+    "selector": "[data-testid=\"main_menu_my_bookmarks\"], a[href=\"https://vkvideo.ru/bookmarks\"], a[href=\"/bookmarks\"]"
   },
   {
     "id": "main_menu_my_liked",
     "name": "liked",
     "group": "personal",
-    "selector": "[data-testid=\"main_menu_my_liked\"]"
+    "selector": "[data-testid=\"main_menu_my_liked\"], a[href=\"https://vkvideo.ru/liked\"], a[href=\"/liked\"]"
   },
   {
     "id": "main_menu_my_playlists",
@@ -109,7 +116,7 @@ export const VIDEO_MENU_ITEMS: readonly VideoMenuItem[] = [
     "id": "main_menu_authors_cabinet",
     "name": "studio",
     "group": "personal",
-    "selector": "[data-testid=\"main_menu_authors_cabinet\"]"
+    "selector": "[data-testid=\"main_menu_authors_cabinet\"], a[href=\"https://vkvideo.ru/dashboard\"], a[href=\"/dashboard\"]"
   },
   {
     "id": "sep_video_categories",
@@ -187,13 +194,13 @@ export const VIDEO_MENU_ITEMS: readonly VideoMenuItem[] = [
     "id": "main_menu_subscribes",
     "name": "subscriptions",
     "group": "personal",
-    "selector": "[data-testid=\"main_menu_subscribes\"]"
+    "selector": "[data-testid=\"main_menu_subscribes\"], a[href=\"https://vkvideo.ru/subscriptions\"], a[href=\"/subscriptions\"]"
   },
   {
     "id": "main_menu_video_subscriptions_select",
     "name": "manage_authors",
     "group": "personal",
-    "selector": "[data-testid=\"main_menu_video_subscriptions_select\"]"
+    "selector": "[data-testid=\"main_menu_video_subscriptions_select\"], a[href=\"https://vkvideo.ru/subscriptions_chooser\"], a[href=\"/subscriptions_chooser\"]"
   },
   {
     "id": "main_menu_authors_list",
