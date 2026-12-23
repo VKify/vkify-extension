@@ -16,7 +16,10 @@ const safeSource = (raw: string): string | null => {
 
 /** Separate player: never move VK's React-owned video out of its original container. */
 export function openVideoMessageViewer(source: HTMLVideoElement | null, trigger: HTMLElement,
-  resolveSource: () => Promise<string | null>): () => void {
+  resolveSource: () => Promise<string | null>,
+  inlineSources: readonly HTMLVideoElement[] = source ? [source] : [],
+  inlinePlayer: Element | null = source?.closest('.AttachVideoMessage') ?? source?.parentElement ?? null,
+  startFullscreen = false): () => void {
   const dialog = document.createElement('dialog'); dialog.className = 'vkify-circle-viewer';
   dialog.setAttribute('aria-label', t('messages.circle_viewer.title'));
   const stage = document.createElement('div'); stage.className = 'vkify-circle-stage';
@@ -28,29 +31,82 @@ export function openVideoMessageViewer(source: HTMLVideoElement | null, trigger:
   video.volume = source?.volume || 1;
   const originalTime = source?.currentTime ?? 0;
   const originalSrc = source?.currentSrc || source?.src;
-  const wasPlaying = source ? !source.paused : false;
-  source?.pause();
   const previousOverflow = document.documentElement.style.overflow;
   document.documentElement.style.overflow = 'hidden';
   let disposed = false;
+  let enteredFullscreen = false;
+  const sameSource = (): boolean => !!source?.isConnected
+    && (source.currentSrc || source.src) === originalSrc;
+  // VK may replay the inline circle when its message player is re-rendered or
+  // when the enlarged stage enters fullscreen. Keep only the copied player
+  // audible while this viewer is open.
+  const trackedSources = new Map<HTMLVideoElement, boolean>();
+  const trackInlineVideo = (inlineVideo: HTMLVideoElement): void => {
+    if (!trackedSources.has(inlineVideo)) {
+      trackedSources.set(inlineVideo, inlineVideo.muted);
+      inlineVideo.addEventListener('play', keepSourcePaused);
+      inlineVideo.addEventListener('playing', keepSourcePaused);
+      inlineVideo.addEventListener('volumechange', keepSourcePaused);
+    }
+    if (!inlineVideo.muted) inlineVideo.muted = true;
+    inlineVideo.pause();
+  };
+  const keepSourcePaused = (): void => {
+    if (disposed) return;
+    inlinePlayer?.querySelectorAll('video').forEach(inlineVideo => trackInlineVideo(inlineVideo));
+    for (const inlineVideo of trackedSources.keys()) trackInlineVideo(inlineVideo);
+  };
+  inlineSources.forEach(inlineVideo => trackInlineVideo(inlineVideo));
+  const inlineObserver = inlinePlayer ? new MutationObserver(() => {
+    inlinePlayer.querySelectorAll('video').forEach(inlineVideo => trackInlineVideo(inlineVideo));
+    keepSourcePaused();
+  }) : null;
+  if (inlinePlayer) {
+    inlinePlayer.addEventListener('play', keepSourcePaused, true);
+    inlinePlayer.addEventListener('playing', keepSourcePaused, true);
+    inlinePlayer.addEventListener('volumechange', keepSourcePaused, true);
+    inlineObserver?.observe(inlinePlayer, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'autoplay', 'muted'] });
+  }
+  const onFullscreenChange = () => {
+    keepSourcePaused();
+    if (document.fullscreenElement === stage) enteredFullscreen = true;
+    else if (enteredFullscreen) close();
+  };
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  keepSourcePaused();
   const play = () => { void video.play().catch(() => { /* Native play control remains available if autoplay is blocked. */ }); };
   const seek = (seconds: number) => {
     if (Number.isFinite(video.duration)) video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + seconds));
   };
   const fullscreen = () => {
+    keepSourcePaused();
     if (document.fullscreenElement && stage.contains(document.fullscreenElement)) void document.exitFullscreen().catch(() => {});
-    else if (stage.requestFullscreen) void stage.requestFullscreen().catch(() => { status.textContent = t('messages.circle_viewer.fullscreen_error'); });
+    else if (stage.requestFullscreen) {
+      void stage.requestFullscreen().then(keepSourcePaused).catch(() => { status.textContent = t('messages.circle_viewer.fullscreen_error'); });
+    }
   };
   const close = () => {
     if (disposed) return;
     disposed = true;
+    inlineObserver?.disconnect();
+    if (inlinePlayer) {
+      inlinePlayer.removeEventListener('play', keepSourcePaused, true);
+      inlinePlayer.removeEventListener('playing', keepSourcePaused, true);
+      inlinePlayer.removeEventListener('volumechange', keepSourcePaused, true);
+    }
+    trackedSources.forEach((wasMuted, inlineVideo) => {
+      inlineVideo.removeEventListener('play', keepSourcePaused);
+      inlineVideo.removeEventListener('playing', keepSourcePaused);
+      inlineVideo.removeEventListener('volumechange', keepSourcePaused);
+      if (inlineVideo.isConnected && inlinePlayer?.contains(inlineVideo)) inlineVideo.muted = wasMuted;
+    });
+    document.removeEventListener('fullscreenchange', onFullscreenChange);
     if (document.fullscreenElement && stage.contains(document.fullscreenElement)) void document.exitFullscreen().catch(() => {});
     video.pause();
-    if (source?.isConnected && (source.currentSrc || source.src) === originalSrc) {
+    if (source && sameSource()) {
       if (video.readyState >= 1 && Number.isFinite(video.currentTime)) {
         try { source.currentTime = video.currentTime; } catch { /* Source may have been unloaded by VK. */ }
       }
-      if (wasPlaying) void source.play().catch(() => {});
     }
     video.removeAttribute('src'); video.load(); dialog.remove();
     if (document.documentElement.style.overflow === 'hidden') document.documentElement.style.overflow = previousOverflow;
@@ -81,6 +137,9 @@ export function openVideoMessageViewer(source: HTMLVideoElement | null, trigger:
   }, { once: true });
   video.addEventListener('error', () => { if (!disposed) status.textContent = t('messages.circle_viewer.error'); });
   dialog.showModal(); closeButton.focus();
+  if (startFullscreen && stage.requestFullscreen) {
+    void stage.requestFullscreen().catch(() => { if (!disposed) status.textContent = t('messages.circle_viewer.fullscreen_error'); });
+  }
   void resolveSource().then(url => {
     if (disposed) return;
     const safe = url ? safeSource(url) : null;
@@ -121,15 +180,19 @@ export const videoMessageViewerFeature: FeatureDefinition = {
         if (!active) return;
         closeViewer?.();
         const source = player.querySelector('video');
-        const fallback = source ? safeSource(source.currentSrc || source.src || source.querySelector('source')?.src || '') : null;
+        const sourceUrl = source?.currentSrc || source?.src || source?.querySelector('source')?.src || null;
+        // VK's conversation player owns the inline video. Pause it through
+        // VK first; starting that same element again would be undone by VK.
+        if (player.classList.contains('AttachVideoMessage--playing')) {
+          document.querySelector<HTMLButtonElement>('.ConvoPlayer .ConvoPlayer__control[aria-label="Пауза"]')?.click();
+        }
         const block = player.closest(ctx.selectors.messages.block);
         const cmid = block ? extractCmid(block) : null;
         const context = detectConversationContext();
         const players = block ? Array.from(block.querySelectorAll(ctx.selectors.messages.videoMessage)) : [];
         const index = players.indexOf(player);
         closeViewer = openVideoMessageViewer(source, button, async () => {
-          // Native source also identifies media inside forwarded/replied-to messages correctly.
-          if (fallback) return fallback;
+          if (sourceUrl && safeSource(sourceUrl)) return sourceUrl;
           if (!context || cmid === null || index < 0) return null;
           const response = await getService(SERVICES.vkApi).call('messages.getByConversationMessageId', {
             peer_id: context.peerId, conversation_message_ids: cmid,
@@ -139,7 +202,7 @@ export const videoMessageViewerFeature: FeatureDefinition = {
           if (!message || message.fwd_messages?.length || message.reply_message) return null;
           const files = videoMessageFiles(message);
           return files.length === players.length ? files[index]?.url ?? null : null;
-        });
+        }, source ? [source] : [], player, true);
       });
       player.append(button); buttons.add(button);
     });
