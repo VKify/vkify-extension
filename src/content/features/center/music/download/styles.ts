@@ -3,6 +3,14 @@
 import { STYLES_ID } from './constants.js';
 
 export const DOWNLOAD_CONTROL_CSS = `
+    button.vkify-album-download.vkify-dl-btn {
+      display: inline-flex !important; align-items: center !important;
+      justify-content: center !important; padding: 0 !important;
+    }
+    .vkify-album-download > .vkify-dl-ic-dl,
+    .vkify-album-download > .vkify-dl-ic-dl svg { margin: 0 !important; }
+    .vkify-album-download.is-loading > .vkify-dl-ic-dl { display: none; }
+    .vkify-album-download > .vkify-dl-ic-spin { position: static; }
     .vkify-dl-btn .audio_row__icon {
       position: relative;
       width: 20px; height: 20px;

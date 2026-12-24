@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { injectAlbumButton } from './bulk.js';
+import { injectPlayerButton } from './controls.js';
 import { requestPlaylist } from './ipc.js';
 import { produceTrack } from './pipeline.js';
 import { fetchCover } from './meta.js';
@@ -16,6 +17,8 @@ vi.mock('@/shared/utils/zip.js', () => ({ buildZip: vi.fn(() => new Blob()) }));
 vi.mock('@/shared/utils/download.js', () => ({ downloadBlob: vi.fn() }));
 vi.mock('@/content/i18n/index.js', () => ({ t: (s: string) => s }));
 vi.mock('../../_shared/index.js', () => ({
+  attachBrandTooltip: vi.fn(), hideBrandTooltip: vi.fn(),
+  buildDownloadIconSvg: () => document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
   sanitizeFilename: (s: string) => s,
   createBrandButton: () => document.createElement('button'),
   setBrandButtonLabel: () => {},
@@ -28,13 +31,42 @@ beforeEach(() => {
   document.body.innerHTML = `<div data-testid="MusicPlaylistModal">
     <div data-testid="MusicPlaylistModal_Title">Album</div>
     <div data-testid="MusicPlaylistTracks_Header"></div>
+    <div data-testid="audioplayerplaybackbody-audiobutton"><div role="group"><button></button></div></div>
     <a href="/music/album/7_1_hash"></a>
   </div>`;
   vi.mocked(requestPlaylist).mockResolvedValue([[42, 7, '', 'Song', 'Artist', 200]]);
   vi.mocked(produceTrack).mockResolvedValue({ filename: 'Artist - Song', parts: [], ext: 'mp3', mime: 'audio/mpeg' });
   vi.mocked(fetchCover).mockResolvedValue({ data: new Uint8Array([4, 5]), mime: 'image/png' });
 });
-afterEach(() => { document.body.replaceChildren(); trackCache.clear(); });
+afterEach(() => { document.body.replaceChildren(); trackCache.clear(); window.history.replaceState(null, '', '/'); });
+
+it('routes the playlist icon to the entire album and keeps one control across scans', async () => {
+  document.querySelector('a')!.remove();
+  window.history.replaceState(null, '', '/audios822543105?section=all&z=audio_playlist822543105_6_fixture');
+  injectPlayerButton();
+  injectAlbumButton();
+  injectPlayerButton();
+  injectAlbumButton();
+  const icons = document.querySelectorAll<HTMLButtonElement>('[data-vkify-adl-player]');
+  expect(icons).toHaveLength(1);
+  expect(icons[0].getAttribute('aria-label')).toBe('music.album_tooltip');
+  icons[0].click();
+  expect(icons[0].getAttribute('aria-label')).toBe('music.stop_tooltip');
+  expect(requestPlaylist).toHaveBeenCalledWith('822543105', '6', 'fixture');
+  await vi.waitFor(() => expect(downloadBlob).toHaveBeenCalledOnce());
+  expect(icons[0].getAttribute('aria-label')).toBe('music.album_tooltip');
+});
+
+it('stops the existing album job from the icon without starting another one', async () => {
+  injectAlbumButton();
+  document.querySelector<HTMLButtonElement>('[data-vkify-adl-album]')!.click();
+  const icon = document.querySelector<HTMLButtonElement>('[data-vkify-adl-player]')!;
+  expect(icon.classList.contains('is-loading')).toBe(true);
+  icon.click();
+  await vi.waitFor(() => expect(icon.classList.contains('is-loading')).toBe(false));
+  expect(requestPlaylist).toHaveBeenCalledOnce();
+  expect(produceTrack).not.toHaveBeenCalled();
+});
 
 async function downloadAlbum(): Promise<void> {
   injectAlbumButton();

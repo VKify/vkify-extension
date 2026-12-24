@@ -226,6 +226,7 @@ export function injectPlayerButton(): void {
   // На странице может быть несколько плееров (мини-плеер в шапке + плеер на
   // странице) — вставляем во ВСЕ группы кнопок, а не только в первую.
   for (const group of queryAll(SELECTORS.music.playerButtons)) {
+    if (findClosestVkElement(group, SELECTORS.music.albumModal)) continue;
     if (group.querySelector(`[${PLAYER_ATTR}]`)) continue;
 
     const sample = group.querySelector('button');

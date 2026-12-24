@@ -7,6 +7,7 @@
  */
 
 import {
+  attachBrandTooltip, buildDownloadIconSvg, hideBrandTooltip,
   sanitizeFilename,
   createBrandButton, setBrandButtonLabel,
   downloadCenterJobStart as jobStart,
@@ -26,7 +27,7 @@ import {
 } from './dom.js';
 import { queryAll, safeQuerySelector } from '@/content/core/dom/query.js';
 import { SELECTORS } from '@/content/selectors/index.js';
-import { ALBUM_ATTR, ALL_ATTR } from './constants.js';
+import { ALBUM_ATTR, ALL_ATTR, PLAYER_ATTR } from './constants.js';
 import type { TrackEntry } from './types.js';
 import { t as tr } from '@/content/i18n/index.js';
 
@@ -178,9 +179,18 @@ function requestStop(btn: HTMLElement): boolean {
   return true;
 }
 
+function syncAlbumIcon(modal: Element, busy: boolean): void {
+  const label = tr(busy ? 'music.stop_tooltip' : 'music.album_tooltip');
+  for (const icon of modal.querySelectorAll('.vkify-album-download')) {
+    if (icon.getAttribute('aria-label') !== label) icon.setAttribute('aria-label', label);
+    icon.classList.toggle('is-loading', busy);
+  }
+}
+
 async function downloadAlbum(modal: Element, btn: HTMLElement): Promise<void> {
   if (isBusy(btn)) { requestStop(btn); return; }
   setBusy(btn, true);
+  syncAlbumIcon(modal, true);
 
   const albumName = sanitizeFilename(
     safeQuerySelector(SELECTORS.music.albumModalTitle, modal)?.textContent?.trim() || 'album',
@@ -232,6 +242,7 @@ async function downloadAlbum(modal: Element, btn: HTMLElement): Promise<void> {
     restore(3000);
   } finally {
     setBusy(btn, false);
+    syncAlbumIcon(modal, false);
     activeStops.delete(btn);
   }
 }
@@ -296,9 +307,38 @@ async function downloadAllAudios(btn: HTMLElement): Promise<void> {
 
 /** Кнопка «Скачать всё» в шапке списка треков альбома (рядом со счётчиком). */
 export function injectAlbumButton(): void {
-  const modal = safeQuerySelector(SELECTORS.music.albumModal);
-  if (!modal || modal.querySelector(`[${ALBUM_ATTR}]`)) return;
+  for (const modal of queryAll(SELECTORS.music.albumModal)) {
+    const action = modal.querySelector<HTMLButtonElement>(`[${ALBUM_ATTR}]`) ?? addAlbumAction(modal);
+    if (!action) continue;
+    for (const group of queryAll(SELECTORS.music.playerButtons, modal)) {
+      if (group.querySelector(`[${PLAYER_ATTR}]`) || group.closest('[data-audio-id], [data-testentitytag="audio"]')) continue;
+      const sample = group.querySelector('button');
+      const icon = document.createElement('button');
+      icon.type = 'button';
+      icon.className = (sample?.className ?? 'vkuiIconButton__host') + ' vkify-dl-btn vkify-album-download';
+      icon.style.cssText = sample?.style.cssText ?? '';
+      icon.setAttribute(PLAYER_ATTR, '');
+      const glyph = document.createElement('span');
+      glyph.className = 'vkify-dl-ic-dl';
+      glyph.append(buildDownloadIconSvg(20));
+      const spinner = document.createElement('span');
+      spinner.className = 'vkify-dl-ic-spin';
+      icon.append(glyph, spinner);
+      attachBrandTooltip(icon, () => icon.getAttribute('aria-label') ?? '');
+      icon.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        hideBrandTooltip();
+        const current = modal.querySelector<HTMLButtonElement>(`[${ALBUM_ATTR}]`);
+        if (current) void downloadAlbum(modal, current);
+      });
+      group.append(icon);
+    }
+    syncAlbumIcon(modal, isBusy(action));
+  }
+}
 
+function addAlbumAction(modal: Element): HTMLButtonElement | undefined {
   const header = safeQuerySelector<HTMLElement>(SELECTORS.music.albumTracksHeader, modal);
   if (!header) return;
   header.style.position = 'relative';
@@ -315,6 +355,7 @@ export function injectAlbumButton(): void {
     void downloadAlbum(modal, btn);
   });
   header.appendChild(btn);
+  return btn;
 }
 
 /** Кнопка «Скачать всё» — в тулбаре headerlayout-aside рядом с иконками VK. */
