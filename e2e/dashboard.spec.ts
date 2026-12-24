@@ -619,6 +619,14 @@ test('Telegram delivery remains visible with compact settings on wide and narrow
     await expect(section.getByLabel('Bot Token', { exact: true })).toBeHidden();
     await expect(section.locator('.telegram-queue-items')).toBeHidden();
     await section.screenshot({ path: info.outputPath('telegram-compact-wide.png') });
+    await section.locator('summary').filter({ hasText: 'Communities' }).click();
+    const forwarding = section.getByRole('switch', { name: 'Forward to Telegram', exact: true });
+    await expect(forwarding).toBeDisabled();
+    await section.getByRole('switch', { name: 'Background checks', exact: true }).click();
+    await forwarding.click();
+    await expect(forwarding).toBeChecked();
+    await expect.poll(() => page.evaluate(async () =>
+      (await chrome.storage.local.get('community_inbox_telegram')).community_inbox_telegram)).toBe(true);
     await section.locator('.telegram-queue-details > summary').click();
     await expect(section.locator('.telegram-queue-items')).toContainText('Deleted message');
     await section.locator('.telegram-settings-group').last().locator('summary').first().click();

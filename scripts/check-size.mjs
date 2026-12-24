@@ -26,20 +26,16 @@ const BUDGETS = {
   // and is injected on demand by the background (chrome.scripting, ISOLATED
   // world) only when a download starts. This budget guards that hot path and
   // would trip immediately if the encoder ever got re-bundled into content.
-  // Messenger appearance, adaptive clips and early API-filter bridges bring
-  // this entry to approximately 212 KB. Keep about 4% headroom on
-  // this document_start path, with the same ceiling for both browsers.
   // First-run UI loads separately through the existing isolated script loader.
   'welcome-modal.js': 12,
-  // Shared widget action disclosure, keyboard navigation and ESR fallback add
-  // about 1 KB gzip; keep the same small allowance for both browser builds.
-  'content.js':       221,
+  // Adaptive albums, community shortcuts and video messages bring content
+  // to 222.8 KB. Keep the document_start allowance below 2%.
+  'content.js':       226,
   // Registered MAIN hooks and their small ISOLATED settings/statistics relay run before VK.
   'injected/protection-native.js': 18,
   'protection-relay.js': 2,
-  // Account export, friends/community API queues and Telegram notifications
-  // grew the worker to 24.8 KB; retain approximately 15% review headroom.
-  'background.js':    29,
+  // Community inbox polling and Telegram delivery bring the worker to 29.8 KB.
+  'background.js':    31,
   // The page layout editor and shared music-offset ownership now ship in the
   // embed bridge (11.1 KB). Keep approximately 15% headroom for this idle script.
   'embed.js':         13,

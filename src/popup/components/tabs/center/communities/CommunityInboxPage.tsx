@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input, Select } from '@/popup/components/ui/FormControls.js';
-import SettingRow from '@/popup/components/ui/SettingRow.js';
+import CommunityNotificationSettings from '../../CommunityNotificationSettings.js';
 import SettingsSection from '@/popup/components/ui/SettingsSection.js';
 import InfoBlock from '@/popup/components/ui/InfoBlock.js';
 import { useVKifyStore } from '@/popup/store/index.js';
@@ -10,7 +10,7 @@ import { sendMessage } from '@/shared/messaging.js';
 import { COMMUNITY_STATE, COMMUNITY_ACCOUNTS, parseSidebarCommunities, communityDialogUrl,
   type CommunityGroup, type CommunityInboxView } from '@/shared/community-inbox.js';
 import CommunityPicker from './CommunityPicker.js';
-import { InfoIcon } from '@/popup/components/icons/Icons.js';
+import { InfoIcon, CommunitiesIcon, MessengerIcon, PinIcon, BellIcon, PlusIcon, RefreshIcon, ArrowUpIcon, FilterIcon, CheckIcon, LockIcon, SidebarIcon } from '@/popup/components/icons/Icons.js';
 import './community-inbox.css';
 
 const EMPTY: CommunityInboxView = { ownerId: '', groups: [], notices: [] };
@@ -67,59 +67,43 @@ export default function CommunityInboxPage(): React.ReactElement {
   const status = (value?: string) => tr('status.' + (value || 'waiting'));
   const notices = view.notices.filter(n => (filter === 'all' || String(n.groupId) === filter) &&
     (query.trim() === '' || (n.text + ' ' + (view.groups.find(g => g.id === n.groupId)?.name || '')).toLowerCase().includes(query.trim().toLowerCase())));
-  return <div className="community-inbox space-y-4">
+  return <div className="community-inbox center-tool" data-vkify-anchor="community-inbox">
     <div className="ci-overview" role="status">
-      <div><strong>{view.groups.length}</strong><span>{tr('connected')}</span></div>
-      <div><strong>{view.groups.reduce((n, g) => n + (g.unread || 0), 0)}</strong><span>{tr('unread_dialogs')}</span></div>
-      <div><strong>{pinned.length}/50</strong><span>{tr('pinned')}</span></div>
+      <div><CommunitiesIcon /><strong>{view.groups.length}/20</strong><span>{tr('connected')}</span></div>
+      <div><MessengerIcon /><strong>{view.groups.reduce((n, g) => n + (g.unread || 0), 0)}</strong><span>{tr('unread_dialogs')}</span></div>
+      <div><PinIcon /><strong>{pinned.length}/50</strong><span>{tr('pinned')}</span></div>
     </div>
     {error && <p role="alert" className="ci-error">{tr('errors.' + (['NO_ACCOUNT', 'ACCESS_DENIED', 'INVALID_TOKEN', 'INVALID_GROUP', 'GROUP_LIMIT', 'PIN_LIMIT', 'ACCOUNT_CHANGED'].includes(error) ? error : 'GENERIC'))}</p>}
-    <SettingsSection title={tr('monitoring_title')} description={tr('monitoring_desc')}>
-      <SettingRow id="community_inbox_enabled" title={tr('enabled')} description={tr('enabled_desc')} showDocs={false} />
-      <SettingRow id="community_inbox_preview" title={tr('preview')} description={tr('preview_desc')} showDocs={false} />
-      <SettingRow id="community_inbox_telegram" title={tr('telegram')} description={tr('telegram_desc')} showDocs={false}
-        disabled={settings.telegram_notifications_enabled !== true} />
-      {settings.telegram_notifications_enabled !== true && <p className="ci-hint">{tr('telegram_setup')}</p>}
-    </SettingsSection>
-    <SettingsSection title={tr('connect_title')} description={tr('connect_desc')}>
-      <div className="ci-content">
-        <button type="button" className="ct-button" disabled={busy || !view.ownerId} onClick={() => void loadGroups()}>{tr('load_groups')}</button>
+    <SettingsSection icon={<PlusIcon />} title={tr('connect_title')} description={tr('connect_desc')}>
+      <div className="ci-content" data-vkify-anchor="community_sidebar_groups">
+        {!groups.length && <button type="button" className="ct-button" disabled={busy || !view.ownerId} onClick={() => void loadGroups()}><CommunitiesIcon />{tr('load_groups')}</button>}
         {groups.length > 0 && <CommunityPicker groups={groups.map(g => ({ id: g.id, name: g.name, photo_100: g.photo }))}
-          value={selected} onChange={setSelected} disabled={busy} label={tr('select_group')} searchLabel={tr('search_groups')} emptyLabel={tr('empty_groups')} />}
+          value={selected} onChange={id => { setSelected(id); setToken(''); }} disabled={busy} label={tr('select_group')} searchLabel={tr('search_groups')} emptyLabel={tr('empty_groups')} />}
         {groups.length < total && <button className="ct-button" disabled={busy} onClick={() => void loadGroups(true)}>{tr('load_more')}</button>}
-        <label className="ci-label">{tr('token_label')}<Input type="password" autoComplete="off" spellCheck={false} value={token} maxLength={500}
-          onChange={e => setToken(e.target.value)} disabled={busy} aria-label={tr('token_label')} /></label>
-        <p className="ci-hint">{tr('token_help')}</p>
+        {selected && <>
+        <details className="ci-key"><summary><LockIcon />{tr('token_label')}</summary><div className="ci-label"><Input type="password" autoComplete="off" spellCheck={false} value={token} maxLength={500}
+          onChange={e => setToken(e.target.value)} disabled={busy} aria-label={tr('token_label')} /></div>
+        <p className="ci-hint">{tr('token_help')}</p></details>
         <div className="ci-actions">
-          <button type="button" className="ct-button" disabled={busy || !selected || view.groups.length >= 20} onClick={() => void command('connect', Number(selected))}>{tr('connect')}</button>
+          <button type="button" className="ct-button ct-button--primary" disabled={busy || !selected || view.groups.length >= 20} onClick={() => void command('connect', Number(selected))}><MessengerIcon />{tr('connect')}</button>
           <button type="button" className="ct-button" disabled={busy || !selected || pinned.some(g => g.id === Number(selected)) || pinned.length >= 50}
-            onClick={() => { const g = groups.find(g => g.id === Number(selected)); if (g) void selectPins([...pinned, g]); }}>{tr('pin')}</button>
-        </div>
+            onClick={() => { const g = groups.find(g => g.id === Number(selected)); if (g) void selectPins([...pinned, g]); }}><PinIcon />{tr('pin')}</button>
+        </div></>}
       </div>
     </SettingsSection>
-    {pinned.length > 0 && <SettingsSection title={tr('sidebar_title')} description={tr('sidebar_desc')}>
-      <ul className="ci-list">{pinned.map((g, index) => <li key={g.id} className="ci-source">
-        <span className="ci-name">{g.name}</span><div className="ci-actions">
-          <button type="button" disabled={index === 0} aria-label={tr('move_up', { name: g.name })} onClick={() => { const next = [...pinned]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; void selectPins(next); }}>↑</button>
-          <button type="button" disabled={index === pinned.length - 1} aria-label={tr('move_down', { name: g.name })} onClick={() => { const next = [...pinned]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; void selectPins(next); }}>↓</button>
-          <button type="button" aria-label={tr('unpin', { name: g.name })} onClick={() => void selectPins(pinned.filter(x => x.id !== g.id))}>{tr('remove')}</button>
-        </div>
-      </li>)}</ul>
-    </SettingsSection>}
-    <SettingsSection title={tr('sources_title')}>
-      {!view.groups.length && <p className="ci-hint">{tr('empty_sources')}</p>}
+    {view.groups.length > 0 && <SettingsSection icon={<CommunitiesIcon />} title={tr('sources_title')}>
       <ul className="ci-list">{view.groups.map(g => <li key={g.id} className="ci-source">
         <div className="ci-name"><a href={'https://vk.ru/club' + g.id} target="_blank" rel="noopener noreferrer">{g.name}</a>
           <small>{status(g.status)} · {g.hasToken ? tr('group_key') : tr('account_access')}{g.checkedAt ? ' · ' + new Date(g.checkedAt).toLocaleTimeString() : ''}</small></div>
         <span>{g.unread || 0}</span><button type="button" disabled={busy} aria-label={tr('disconnect_group', { name: g.name })} onClick={() => void command('disconnect', g.id)}>{tr('disconnect')}</button>
       </li>)}</ul>
-      <div className="ci-actions ci-content"><button type="button" className="ct-button" disabled={busy || !view.groups.length} onClick={() => void command('refresh')}>{busy ? tr('loading') : tr('refresh')}</button></div>
-    </SettingsSection>
-    <SettingsSection title={tr('inbox_title')} description={tr('inbox_desc')}>
+      <div className="ci-actions ci-content"><button type="button" className="ct-button" disabled={busy || !view.groups.length} onClick={() => void command('refresh')}><RefreshIcon />{busy ? tr('loading') : tr('refresh')}</button></div>
+    </SettingsSection>}
+    {(view.groups.length > 0 || view.notices.length > 0) && <SettingsSection icon={<MessengerIcon />} title={tr('inbox_title')} description={tr('inbox_desc')}>
       <div className="ci-content">
-        <div className="ci-toolbar"><Input value={query} onChange={e => setQuery(e.target.value)} placeholder={tr('search')} aria-label={tr('search')} />
-          <Select value={filter} onChange={e => setFilter(e.target.value)} aria-label={tr('filter')}><option value="all">{tr('all_groups')}</option>{view.groups.map(g => <option value={g.id} key={g.id}>{g.name}</option>)}</Select></div>
-        {!!view.notices.length && <button type="button" className="ct-button" disabled={busy} onClick={() => void command('seen')}>{tr('seen')}</button>}
+        {!!view.notices.length && <div className="ci-toolbar"><Input value={query} onChange={e => setQuery(e.target.value)} placeholder={tr('search')} aria-label={tr('search')} />
+          <Select icon={<FilterIcon />} value={filter} onChange={e => setFilter(e.target.value)} aria-label={tr('filter')}><option value="all">{tr('all_groups')}</option>{view.groups.map(g => <option value={g.id} key={g.id}>{g.name}</option>)}</Select></div>}
+        {!!view.notices.length && <button type="button" className="ct-button" disabled={busy} onClick={() => void command('seen')}><CheckIcon />{tr('seen')}</button>}
         {!notices.length && <p className="ci-empty">{tr('empty_inbox')}</p>}
         <ul className="ci-list">{notices.map(n => <li key={n.key} className={'ci-notice' + (n.seen ? ' ci-notice--seen' : '')}>
           <div className="ci-source"><strong>{view.groups.find(g => g.id === n.groupId)?.name}</strong><time>{new Date(n.date * 1000).toLocaleString()}</time></div>
@@ -127,7 +111,19 @@ export default function CommunityInboxPage(): React.ReactElement {
           <a href={communityDialogUrl(n.groupId, n.peerId)} target="_blank" rel="noopener noreferrer">{tr('open_dialog')} · {tr('unread_count', { count: n.unread })}</a>
         </li>)}</ul>
       </div>
+    </SettingsSection>}
+    <SettingsSection icon={<BellIcon />} title={tr('monitoring_title')}>
+      <CommunityNotificationSettings />
     </SettingsSection>
+    {pinned.length > 0 && <SettingsSection icon={<SidebarIcon />} title={tr('sidebar_title')} description={tr('sidebar_desc')}>
+      <ul className="ci-list">{pinned.map((g, index) => <li key={g.id} className="ci-source">
+        <span className="ci-name">{g.name}</span><div className="ci-actions">
+          <button type="button" disabled={index === 0} aria-label={tr('move_up', { name: g.name })} onClick={() => { const next = [...pinned]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; void selectPins(next); }}><ArrowUpIcon /></button>
+          <button type="button" disabled={index === pinned.length - 1} aria-label={tr('move_down', { name: g.name })} onClick={() => { const next = [...pinned]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; void selectPins(next); }}><ArrowUpIcon className="rotate-180" /></button>
+          <button type="button" aria-label={tr('unpin', { name: g.name })} onClick={() => void selectPins(pinned.filter(x => x.id !== g.id))}>{tr('remove')}</button>
+        </div>
+      </li>)}</ul>
+    </SettingsSection>}
     <InfoBlock icon={<InfoIcon />} title={tr('privacy_title')}>{tr('privacy_desc')}</InfoBlock>
   </div>;
 }

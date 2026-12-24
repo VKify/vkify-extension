@@ -130,9 +130,10 @@
     },
     "telegram": {
       "section": "Telegram notifications",
-      "description": "VK messages and tracking via your bot.",
+      "description": "Direct messages, communities and tracking",
       "enabled": "Enable Telegram notifications",
-      "enabled_desc": "Messages and tracking events",
+      "communities": "Communities",
+      "enabled_desc": "Send via bot",
       "connection": "Connection",
       "connection_help": "How to connect the bot", "configured": "Configured", "setup_needed": "Set up",
       "bot_token": "Bot Token",

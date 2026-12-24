@@ -1,7 +1,14 @@
 .community-inbox { color:var(--text-primary) }
 .ci-overview { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px }
-.ci-overview>div { display:grid;gap:6px;padding:18px;border:1px solid var(--border-color);border-radius:14px;background:var(--bg-secondary) }
-.ci-overview strong { font-size:24px;color:var(--primary) }
+.ci-overview>div { display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;padding:14px;border:1px solid var(--border-color);border-radius:14px;background:var(--bg-secondary) }
+.ci-overview strong { font-size:20px;color:var(--primary) }
+.ci-overview span { grid-column:1/-1 }
+.ci-overview svg,.ci-key svg,.ci-list button svg { width:18px;height:18px;color:var(--primary) }
+.ci-key summary { display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px }
+.ci-key[open] summary { margin-bottom:10px }
+.ci-key .ci-hint { margin-top:6px }
+.community-inbox .parser-picker__menu { position:static;margin-top:6px }
+.community-inbox .ci-content { grid-template-columns:minmax(0,1fr) }
 .ci-overview span,.ci-hint,.ci-name small,.ci-notice time { color:var(--text-secondary);font-size:12px;line-height:1.55 }
 .ci-content { display:grid;gap:14px;padding:16px }
 .ci-label { display:grid;gap:8px;font-size:13px }
@@ -23,4 +30,4 @@
 .ci-notice a { font-size:12px }
 .ci-empty { text-align:center;padding:24px;color:var(--text-secondary) }
 .ci-error { padding:12px;border:1px solid currentColor;border-radius:10px;color:var(--error,#e66);font-size:13px }
-@media(max-width:480px){.ci-overview{gap:6px}.ci-overview>div{padding:10px}.ci-overview strong{font-size:20px}.ci-overview span{font-size:10px}}
+@media(max-width:480px){.ci-overview{gap:6px}.ci-overview>div{padding:10px}.ci-overview strong{font-size:16px}.ci-overview>div{gap:4px}.ci-overview svg{width:15px}.ci-overview span{font-size:10px}}

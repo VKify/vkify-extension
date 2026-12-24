@@ -8,7 +8,7 @@ import SubscriptionsPage from './SubscriptionsPage.js';
 import GroupParserPage from './GroupParserPage.js';
 import DiscussionPage from './DiscussionPage.js';
 import CommunityInboxPage from './CommunityInboxPage.js';
-import { MoveHorizontalIcon, ChevronRightIcon, CommunitiesIcon, GlobeIcon, SidebarIcon } from '@/popup/components/icons/Icons.js';
+import { MessengerIcon, MoveHorizontalIcon, ChevronRightIcon, CommunitiesIcon, GlobeIcon, SidebarIcon } from '@/popup/components/icons/Icons.js';
 
 /**
  * Страница «Сообщества» хаба «Центр» — настройки внешнего вида страницы
@@ -18,7 +18,7 @@ export default function CommunitiesPage(): React.ReactElement {
   const { t } = useTranslation('center');
   return (
     <SubpageHost subpages={[{ id: 'community-inbox', title: t('community_inbox.title'), subtitle: t('community_inbox.subtitle'),
-      icon: <CommunitiesIcon className="w-5 h-5" />, anchors: ['community-inbox', 'community_inbox_enabled', 'community_sidebar_groups'], render: () => <CommunityInboxPage /> },
+      icon: <MessengerIcon className="w-5 h-5" />, anchors: ['community-inbox', 'community_inbox_enabled', 'community_inbox_preview', 'community_inbox_telegram', 'community_sidebar_groups'], render: () => <CommunityInboxPage /> },
       { id: 'subscriptions-overview', title: t('subscriptions.title'), subtitle: t('subscriptions.description'),
       icon: <CommunitiesIcon className="w-5 h-5" />, anchors: ['subscriptions-overview'], render: () => <SubscriptionsPage /> },
       { id: 'group-members-parser', title: t('parser.title'), icon: <CommunitiesIcon className="w-5 h-5" />,
@@ -30,7 +30,7 @@ export default function CommunitiesPage(): React.ReactElement {
       <SettingsSection title={t('tools.api_title')} description={t('tools.communities_api_desc')}
         icon={<GlobeIcon className="w-5 h-5" />} className="ct-api-section">
         <NavRow subpage="community-inbox" title={t('community_inbox.title')} description={t('community_inbox.subtitle')}
-          icon={<CommunitiesIcon className="w-5 h-5" />} />
+          icon={<MessengerIcon className="w-5 h-5" />} />
         <NavRow subpage="subscriptions-overview" title={t('subscriptions.title')} description={t('subscriptions.description')}
           icon={<CommunitiesIcon className="w-5 h-5" />} />
         <NavRow subpage="group-members-parser" title={t('parser.title')} description={t('parser.description')}

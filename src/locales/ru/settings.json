@@ -130,9 +130,10 @@
     },
     "telegram": {
       "section": "Telegram-уведомления",
-      "description": "Сообщения VK и слежка через бота.",
+      "description": "Личные сообщения, сообщества и слежка",
       "enabled": "Включить уведомления в Telegram",
-      "enabled_desc": "Сообщения и события слежки",
+      "communities": "Сообщества",
+      "enabled_desc": "Отправлять через бота",
       "connection": "Подключение",
       "connection_help": "Как подключить бота", "configured": "Настроено", "setup_needed": "Настроить",
       "bot_token": "Bot Token",

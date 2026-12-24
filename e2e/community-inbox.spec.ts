@@ -30,12 +30,15 @@ test('community inbox UI and extra shortcuts preserve account boundaries', async
     await expect(ui.locator('#root.ready')).toBeVisible();
     await ui.getByRole('button', { name: 'Center', exact: true }).click();
     await ui.getByRole('button', { name: /^Communities/ }).click();
-    await ui.getByRole('button', { name: /Communities: inbox and sidebar/ }).click();
+    await ui.getByRole('button', { name: /^Community inbox/ }).click();
     await expect(ui.getByText('Message text is hidden', { exact: true })).toBeVisible();
     await expect(ui.locator('a[href="https://vk.ru/gim1/convo/7"]')).toBeVisible();
     await expect(ui.getByText('Access denied', { exact: false })).toBeVisible();
     await ui.getByRole('button', { name: 'Load my communities', exact: true }).click();
-    await expect(ui.getByRole('textbox', { name: 'Community access token (if needed)', exact: true })).toHaveAttribute('type', 'password');
+    await ui.getByRole('button', { name: 'Community', exact: true }).click();
+    await ui.getByRole('option', { name: 'Community 1', exact: true }).click();
+    await ui.locator('.ci-key summary').click();
+    await expect(ui.getByLabel('Community access token (if needed)', { exact: true })).toHaveAttribute('type', 'password');
     await ui.locator('.community-inbox').screenshot({ path: info.outputPath('community-inbox-wide.png') });
     await ui.setViewportSize({ width: 400, height: 850 });
     expect(await ui.locator('.community-inbox').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);

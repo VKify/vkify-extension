@@ -66,12 +66,20 @@ describe('feed API filtering', () => {
     } finally { window.removeEventListener('vkify:blocked', blocked); }
   });
 
+  it('removes sale banners from the right column while preserving pagination', async () => {
+    const original = Reflect.get(window, '__vkifyFetchCoordinator').original;
+    window.dispatchEvent(new CustomEvent('vkify-update-settings', { detail: { block_recommendations_feed: true } }));
+    const block = { type: 'promo_banner', frb_type: 'frb_sale_day' };
+    original.mockResolvedValue(new Response(JSON.stringify({ response: { block, next_from: 'next' } })));
+    const result = await window.fetch('https://web.api.vk.ru/method/newsfeed.getRightBlock');
+    expect(await result.json()).toEqual({ response: { next_from: 'next' } });
+  });
+
   it('preserves other right-column blocks, errors and unrelated API responses', async () => {
     const original = Reflect.get(window, '__vkifyFetchCoordinator').original;
     window.dispatchEvent(new CustomEvent('vkify-update-settings', { detail: { block_recommendations_feed: true } }));
     for (const value of [{ response: {} }, { error: { error_code: 6 } },
       { response: { block: { type: 'friends', profiles: [{ id: 1 }] } } },
-      { response: { block: { type: 'promo_banner', frb_type: 'frb_sale_day' } } },
       { response: { block: { type: 'continue_apps', frb_type: 'frb_continue_apps' } } }]) {
       const response = new Response(JSON.stringify(value));
       original.mockResolvedValue(response);

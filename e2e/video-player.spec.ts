@@ -208,8 +208,10 @@ for (const target of ['chrome', 'firefox'] as const) {
       }
       await expect(page.getByRole('button', { name: 'Move up: Home', exact: true })).toBeDisabled();
       const moveHome = page.getByRole('button', { name: 'Move down: Home', exact: true });
+      const nextItem = 'video_menu_item_' + VIDEO_MENU_IDS[1];
       await moveHome.click();
-      await expect(menuRows.first()).toHaveAttribute('data-vkify-anchor', 'video_menu_item_main_menu_popular_trends');
+      await expect(menuRows.first()).toHaveAttribute('data-vkify-anchor', nextItem);
+      await expect(menuRows.nth(1)).toHaveAttribute('data-vkify-anchor', 'video_menu_item_main_menu_trends');
       const clips = page.getByRole('switch', { name: 'Clips', exact: true });
       await clips.click();
       await expect(clips).toHaveAttribute('aria-checked', 'false');
@@ -220,7 +222,8 @@ for (const target of ['chrome', 'firefox'] as const) {
       await page.getByRole('button', { name: /^Menu\b/ }).click();
       await page.getByRole('button', { name: /^VKVIDEO/ }).click();
       await expect(page.getByRole('switch', { name: 'Clips', exact: true })).toHaveAttribute('aria-checked', 'false');
-      await expect(page.locator('[data-vkify-anchor^="video_menu_item_"]').first()).toHaveAttribute('data-vkify-anchor', 'video_menu_item_main_menu_popular_trends');
+      await expect(menuRows.first()).toHaveAttribute('data-vkify-anchor', nextItem);
+      await expect(menuRows.nth(1)).toHaveAttribute('data-vkify-anchor', 'video_menu_item_main_menu_trends');
       await page.getByRole('button', { name: 'Reset order', exact: true }).click();
       await expect(page.locator('[data-vkify-anchor^="video_menu_item_"]').first()).toHaveAttribute('data-vkify-anchor', 'video_menu_item_main_menu_trends');
       await page.screenshot({ path: info.outputPath('video-hiding-settings.png'), fullPage: true });

@@ -6,7 +6,7 @@ import { TELEGRAM_QUEUE_KEY, queueItemStatus, type TelegramQueueState } from '@/
 import { readTelegramSettings } from '@/shared/telegram-notifications/settings.js';
 import { useVKifyStore } from '@/popup/store/index.js';
 import InfoDisclosure from '@/popup/components/ui/InfoDisclosure.js';
-import { ChevronDownIcon } from '../../icons/Icons.js';
+import { ClockIcon, ChevronDownIcon } from '../../icons/Icons.js';
 
 export default function TelegramQueue(): React.ReactElement {
   const { t } = useTranslation('settings');
@@ -36,7 +36,7 @@ export default function TelegramQueue(): React.ReactElement {
   };
   return <div className="telegram-group telegram-queue" aria-label={t('more.telegram.queue.title')}>
     <div className="telegram-note">
-      <div className="telegram-queue-header"><b>{t('more.telegram.queue.title')}</b><span className="telegram-queue-counts" aria-live="polite">
+      <div className="telegram-queue-header"><b className="flex items-center gap-2"><ClockIcon className="w-4 h-4" />{t('more.telegram.queue.title')}</b><span className="telegram-queue-counts" aria-live="polite">
         <span>{t('more.telegram.queue.waiting')}: <b>{items.length}</b></span>
         <span>{t('more.telegram.queue.sent')}: <b>{delivered}</b></span>
         {items.some(i => i.error) && <span>{t('more.telegram.queue.attention')}: <b>{items.filter(i => i.error).length}</b></span>}

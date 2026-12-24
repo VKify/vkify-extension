@@ -2,7 +2,7 @@ import { Input } from '@/popup/components/ui/FormControls.js';
 import InfoDisclosure from '@/popup/components/ui/InfoDisclosure.js';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SpinnerIcon, TelegramIcon, MessengerIcon, EyeIcon, BellIcon, FriendsIcon, ActivityIcon, ProfileIcon, ChevronDownIcon } from '../../icons/Icons.js';
+import { CommunitiesIcon, SpinnerIcon, TelegramIcon, MessengerIcon, EyeIcon, BellIcon, FriendsIcon, ActivityIcon, ProfileIcon, ChevronDownIcon } from '../../icons/Icons.js';
 import SettingsSection from '../../ui/SettingsSection.js';
 import SettingRow from '../../ui/SettingRow.js';
 import { NestedField } from '../../ui/NestedSettings.js';
@@ -13,6 +13,7 @@ import { useToast } from '@/popup/context/ToastContext.js';
 import { getStorage, setStorage, subscribeStorage } from '@/popup/utils/storageClient.js';
 import { sendMessage } from '@/shared/messaging.js';
 import { isValidTelegramBotToken, isValidTelegramChatId, normalizeTelegramChatId } from '@/shared/telegram-notifications/types.js';
+import CommunityNotificationSettings from '../CommunityNotificationSettings.js';
 import TelegramQueue from './TelegramQueue.js';
 
 export default function TelegramNotificationsSection(): React.ReactElement {
@@ -125,6 +126,10 @@ export default function TelegramNotificationsSection(): React.ReactElement {
             <InfoDisclosure title={t('more.telegram.messages_how')}><p className="mt-2">{t('more.telegram.messages_runtime')}</p><p className="mt-2">{t('more.telegram.messages_baseline')}</p></InfoDisclosure>
           </div>
         </div>
+      </details>
+      <details className="telegram-group telegram-settings-group">
+        <summary><CommunitiesIcon /><span>{t('more.telegram.communities')}</span><ChevronDownIcon className="telegram-chevron" /></summary>
+        <CommunityNotificationSettings />
       </details>
       <details className="telegram-group telegram-settings-group">
         <summary><TelegramIcon /><span>{t('more.telegram.connection')}</span><small>{t('more.telegram.' + (token && chatId && tokenValid && chatIdValid ? 'configured' : 'setup_needed'))}</small><ChevronDownIcon className="telegram-chevron" /></summary>
