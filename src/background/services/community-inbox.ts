@@ -3,6 +3,27 @@ import { COMMUNITY_ACCOUNTS, COMMUNITY_STATE, COMMUNITY_ALARM, COMMUNITY_KEYS, c
 import { object } from '@/shared/center-tools.js';
 import { fetchVKMethod } from '@/shared/utils/vk-fetch.js';
 import type { TelegramNotifier } from '@/shared/telegram-notifications/types.js';
+import { messageSender } from '@/shared/telegram-notifications/messages.js';
+import { isVkPhotoUrl, messagePhotos } from '@/shared/telegram-notifications/photos.js';
+import { messageAttachments } from '@/shared/telegram-notifications/attachments.js';
+
+function redacted({ details: _details, ...notice }: CommunityNotice): CommunityNotice {
+  return { ...notice, text: '' };
+}
+
+function detailsFor(m: Record<string, unknown>, peer: number, sources: Record<string, unknown>[]) {
+  const senderId = Number(m.from_id) || peer;
+  const field = senderId < 0 ? 'groups' : 'profiles';
+  const profiles = sources.flatMap(source => Array.isArray(source[field]) ? source[field] : []).map(object);
+  const profile = profiles.find(row => Number(row.id) === Math.abs(senderId));
+  return {
+    senderId, sender: messageSender({ [field]: profiles }, senderId).slice(0, 150),
+    avatar: [profile?.photo_100, profile?.photo_50].find(isVkPhotoUrl),
+    photos: messagePhotos(m), attachments: messageAttachments(m),
+    forwarded: Array.isArray(m.fwd_messages) ? m.fwd_messages.length : 0,
+  };
+}
+
 interface Account extends CommunityGroup { token?: string; since: number }
 interface Accounts { ownerId: string; groups: Account[] }
 interface State extends CommunityInboxView { checkpoints: Record<string, number> }
@@ -52,7 +73,7 @@ export class CommunityInbox {
       const raw = await this.deps.read(['community_inbox_enabled', 'community_inbox_preview', COMMUNITY_STATE]);
       if (raw.community_inbox_preview !== true) {
         const state = raw[COMMUNITY_STATE] as State | undefined;
-        if (state?.notices?.some(n => n.text)) await this.deps.write({ [COMMUNITY_STATE]: { ...state, notices: state.notices.map(n => ({ ...n, text: '' })) } });
+        if (state?.notices?.some(n => n.text || n.details)) await this.deps.write({ [COMMUNITY_STATE]: { ...state, notices: state.notices.map(redacted) } });
       }
       if (raw.community_inbox_enabled === true) {
         if (!await chrome.alarms.get(COMMUNITY_ALARM)) await chrome.alarms.create(COMMUNITY_ALARM, { periodInMinutes: 1 });
@@ -64,7 +85,7 @@ export class CommunityInbox {
     return { ownerId: owner, groups: accounts.groups.map(({ token, since: _since, ...g }) => ({
       ...g, hasToken: !!token, ...state.groups.find(source => source.id === g.id),
     })), notices: state.notices.filter(n => accounts.groups.some(g => g.id === n.groupId))
-      .map(n => ({ ...n, text: raw.community_inbox_preview === true ? n.text : '' })) };
+      .map(n => raw.community_inbox_preview === true ? n : redacted(n)) };
   }
   async listGroups(offset = 0): Promise<{ groups: CommunityGroup[]; total: number }> {
     if (!Number.isSafeInteger(offset) || offset < 0 || offset > 50000) throw fail('INVALID_OPTIONS');
@@ -129,7 +150,7 @@ export class CommunityInbox {
         if (!await this.current(owner, version)) return;
         const source = { ...account, hasToken: !!account.token, token: undefined, since: undefined, status: 'ready', unread: 0, checkedAt: this.now() };
         try {
-          const params = { group_id: account.id, filter: 'unread', count: 100, extended: 1 };
+          const params = { group_id: account.id, filter: 'unread', count: 100, extended: 1, fields: 'photo_100,photo_50' };
           const response = object(account.token
             ? await this.groupApi('messages.getConversations', account.token, params)
             : await this.deps.api('messages.getConversations', params, owner));
@@ -137,44 +158,78 @@ export class CommunityInbox {
           if (!await this.current(owner, version)) return;
           source.unread = Number(response.unread_count ?? response.count) || 0;
           for (const item of response.items) {
-            const conversation = object(object(item).conversation), message = object(object(item).last_message);
-            const peerId = Number(object(conversation.peer).id), cmid = Number(message.conversation_message_id ?? message.id);
-            if (!Number.isSafeInteger(peerId) || !peerId || !Number.isSafeInteger(cmid) || cmid < 1 || message.out === 1) continue;
-            const key = `${account.id}:${peerId}`, previous = state.checkpoints[key] ?? 0;
-            if (cmid <= previous) continue;
-            const notice: CommunityNotice = { key: `${key}:${cmid}`, groupId: account.id, peerId, messageId: cmid,
-              date: Number(message.date) || 0, unread: Number(conversation.unread_count) || 1,
-              text: raw.community_inbox_preview === true && typeof message.text === 'string' ? message.text.slice(0, 1000) : '', seen: false };
-            const existing = state.notices.find(n => n.key === notice.key);
-            if (!existing) state.notices.unshift(notice);
-            // First poll shows existing unread conversations locally. Telegram
-            // starts only with messages newer than the explicit connection time.
-            if (raw.community_inbox_enabled === true && raw.community_inbox_telegram === true && notice.date >= account.since) {
-              const latest = await this.deps.read(['community_inbox_enabled', 'community_inbox_telegram', 'community_inbox_preview', 'telegram_notifications_enabled', 'telegram_bot_token', 'telegram_chat_id']);
-              if (!await this.current(owner, version) || latest.community_inbox_enabled !== true || latest.community_inbox_telegram !== true) return;
-              if (latest.telegram_notifications_enabled !== true || !latest.telegram_bot_token || !latest.telegram_chat_id) {
-                source.status = 'telegram_configuration'; continue;
-              }
-              const preview = latest.community_inbox_preview === true;
-              const sent = await this.deps.notifier.send({
-                type: 'community.message', title: account.name,
-                body: preview && notice.text ? notice.text : `Непрочитанных сообщений в диалоге: ${notice.unread}`,
-                dedupeKey: `community:${owner}:${notice.key}`,
-                data: { url: communityDialogUrl(account.id, peerId), communityOwner: owner, communityGroupId: account.id, preview,
-                  telegramRecipient: latest.telegram_chat_id, telegramBotId: String(latest.telegram_bot_token).split(':')[0] },
-              });
-              if (!sent.success || !['sent', 'queued'].includes(sent.status) && !(sent.status === 'skipped' && sent.reason === 'duplicate')) {
-                source.status = 'telegram_error'; continue;
+            const conversation = object(object(item).conversation), last = object(object(item).last_message);
+            const peerId = Number(object(conversation.peer).id), latestId = Number(last.conversation_message_id ?? last.id);
+            if (!Number.isSafeInteger(peerId) || !peerId || !Number.isSafeInteger(latestId) || latestId < 1) continue;
+            const key = account.id + ':' + peerId, previous = state.checkpoints[key] ?? 0;
+            const previewEnabled = raw.community_inbox_preview === true;
+            const unread = Number(conversation.unread_count) || 1;
+            const cached = state.notices.find(n => n.key === key + ':' + latestId);
+            if (latestId <= previous && !(previewEnabled && (force || (cached && !cached.details)))) continue;
+
+            let history: Record<string, unknown> = {};
+            const messages = new Map<number, Record<string, unknown>>([[latestId, last]]);
+            if (previewEnabled && (unread > 1 || last.out)) {
+              await (this.deps.pause?.() ?? new Promise(resolve => setTimeout(resolve, 400)));
+              if (!await this.current(owner, version)) return;
+              const options = { group_id: account.id, peer_id: peerId, count: Math.min(200, unread + 10), extended: 1, fields: params.fields };
+              history = object(account.token
+                ? await this.groupApi('messages.getHistory', account.token, options)
+                : await this.deps.api('messages.getHistory', options, owner));
+              if (!await this.current(owner, version)) return;
+              if (Array.isArray(history.items)) for (const m of history.items.map(object)) {
+                const id = Number(m.conversation_message_id ?? m.id);
+                if (Number.isSafeInteger(id) && id > 0 && id <= latestId && (!m.peer_id || Number(m.peer_id) === peerId)) messages.set(id, m);
               }
             }
-            state.checkpoints[key] = cmid;
+            const incoming = [...messages].filter(([, m]) => !m.out && !m.action && Number(m.from_id) !== -account.id)
+              .sort(([a], [b]) => a - b).slice(-unread);
+            // A failed delivery holds the checkpoint, but not the local inbox.
+            let deliveryBlocked = false;
+            for (const [cmid, message] of incoming) {
+              const notice: CommunityNotice = { key: key + ':' + cmid, groupId: account.id, peerId, messageId: cmid,
+                date: Number(message.date) || 0, unread, seen: false,
+                text: previewEnabled && typeof message.text === 'string' ? message.text.slice(0, 3000) : '',
+                details: previewEnabled ? detailsFor(message, peerId, [history, response]) : undefined };
+              const existing = state.notices.find(n => n.key === notice.key);
+              if (existing) Object.assign(existing, notice, { seen: existing.seen });
+              else state.notices.unshift(notice);
+              if (cmid <= previous || deliveryBlocked) continue;
+              // First poll shows existing unread conversations locally. Telegram
+              // starts only with messages newer than the explicit connection time.
+              if (raw.community_inbox_enabled === true && raw.community_inbox_telegram === true && notice.date >= account.since) {
+                const latest = await this.deps.read(['community_inbox_enabled', 'community_inbox_telegram', 'community_inbox_preview', 'telegram_notifications_enabled', 'telegram_bot_token', 'telegram_chat_id']);
+                if (!await this.current(owner, version) || latest.community_inbox_enabled !== true || latest.community_inbox_telegram !== true) return;
+                if (latest.telegram_notifications_enabled !== true || !latest.telegram_bot_token || !latest.telegram_chat_id) {
+                  source.status = 'telegram_configuration'; deliveryBlocked = true; continue;
+                }
+                const preview = latest.community_inbox_preview === true;
+                const details = preview ? notice.details : undefined;
+                const body = details ? [
+                  notice.text, details.photos.length + details.attachments.length ? 'Вложений: ' + (details.photos.length + details.attachments.length) : '',
+                  details.forwarded ? 'Переслано: ' + details.forwarded : '',
+                  new Date(notice.date * 1000).toLocaleString('ru-RU') + ' · Непрочитанных: ' + notice.unread,
+                ].filter(Boolean).join('\n') : 'Непрочитанных сообщений в диалоге: ' + notice.unread;
+                const sent = await this.deps.notifier.send({
+                  type: 'community.message', title: account.name,
+                  body,
+                  dedupeKey: `community:${owner}:${notice.key}`,
+                  data: { ...details, url: communityDialogUrl(account.id, peerId), communityOwner: owner, communityGroupId: account.id, preview,
+                    telegramRecipient: latest.telegram_chat_id, telegramBotId: String(latest.telegram_bot_token).split(':')[0] },
+                }).catch(() => ({ success: false as const }));
+                if (!sent.success || !['sent', 'queued'].includes(sent.status) && !(sent.status === 'skipped' && sent.reason === 'duplicate')) {
+                  source.status = 'telegram_error'; deliveryBlocked = true; continue;
+                }
+              }
+              state.checkpoints[key] = cmid;
+            }
           }
         } catch (error) {
           const code = String((error as { code?: string }).code || '');
           source.status = ['5', '7', '15', '27', '100', '203', 'TOKEN_EXPIRED'].includes(code) ? 'access_denied' : 'error';
         }
         state.groups = [...state.groups.filter(g => g.id !== account.id), source];
-        state.notices.sort((a, b) => b.date - a.date);
+        state.notices.sort((a, b) => b.date - a.date || b.messageId - a.messageId);
         state.notices = state.notices.slice(0, 300);
         if (await this.current(owner, version)) await this.deps.write({ [COMMUNITY_STATE]: state });
       }

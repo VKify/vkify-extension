@@ -7,7 +7,7 @@ import InfoBlock from '@/popup/components/ui/InfoBlock.js';
 import { useVKifyStore } from '@/popup/store/index.js';
 import { useStorageReload } from '@/popup/hooks/core/useStorageReload.js';
 import { sendMessage } from '@/shared/messaging.js';
-import { COMMUNITY_STATE, COMMUNITY_ACCOUNTS, parseSidebarCommunities, communityDialogUrl,
+import { COMMUNITY_STATE, COMMUNITY_ACCOUNTS, parseSidebarCommunities, communityDialogUrl, communitySenderUrl,
   type CommunityGroup, type CommunityInboxView } from '@/shared/community-inbox.js';
 import CommunityPicker from './CommunityPicker.js';
 import { InfoIcon, CommunitiesIcon, MessengerIcon, PinIcon, BellIcon, PlusIcon, RefreshIcon, ArrowUpIcon, FilterIcon, CheckIcon, LockIcon, SidebarIcon } from '@/popup/components/icons/Icons.js';
@@ -66,7 +66,7 @@ export default function CommunityInboxPage(): React.ReactElement {
   };
   const status = (value?: string) => tr('status.' + (value || 'waiting'));
   const notices = view.notices.filter(n => (filter === 'all' || String(n.groupId) === filter) &&
-    (query.trim() === '' || (n.text + ' ' + (view.groups.find(g => g.id === n.groupId)?.name || '')).toLowerCase().includes(query.trim().toLowerCase())));
+    (query.trim() === '' || (n.text + ' ' + (n.details?.sender || '') + ' ' + (view.groups.find(g => g.id === n.groupId)?.name || '')).toLowerCase().includes(query.trim().toLowerCase())));
   return <div className="community-inbox center-tool" data-vkify-anchor="community-inbox">
     <div className="ci-overview" role="status">
       <div><CommunitiesIcon /><strong>{view.groups.length}/20</strong><span>{tr('connected')}</span></div>
@@ -101,15 +101,37 @@ export default function CommunityInboxPage(): React.ReactElement {
     </SettingsSection>}
     {(view.groups.length > 0 || view.notices.length > 0) && <SettingsSection icon={<MessengerIcon />} title={tr('inbox_title')} description={tr('inbox_desc')}>
       <div className="ci-content">
+        {settings.community_inbox_preview !== true && <button type="button" className="ct-button" disabled={busy}
+          onClick={async () => { if (await save('community_inbox_preview', true)) await command('refresh'); }}>
+          <MessengerIcon />{tr('enable_details')}
+        </button>}
         {!!view.notices.length && <div className="ci-toolbar"><Input value={query} onChange={e => setQuery(e.target.value)} placeholder={tr('search')} aria-label={tr('search')} />
           <Select icon={<FilterIcon />} value={filter} onChange={e => setFilter(e.target.value)} aria-label={tr('filter')}><option value="all">{tr('all_groups')}</option>{view.groups.map(g => <option value={g.id} key={g.id}>{g.name}</option>)}</Select></div>}
         {!!view.notices.length && <button type="button" className="ct-button" disabled={busy} onClick={() => void command('seen')}><CheckIcon />{tr('seen')}</button>}
         {!notices.length && <p className="ci-empty">{tr('empty_inbox')}</p>}
-        <ul className="ci-list">{notices.map(n => <li key={n.key} className={'ci-notice' + (n.seen ? ' ci-notice--seen' : '')}>
-          <div className="ci-source"><strong>{view.groups.find(g => g.id === n.groupId)?.name}</strong><time>{new Date(n.date * 1000).toLocaleString()}</time></div>
-          <p>{n.text || tr('private_preview')}</p>
+        <ul className="ci-list">{notices.map(n => {
+          const details = settings.community_inbox_preview === true ? n.details : undefined;
+          const name = view.groups.find(g => g.id === n.groupId)?.name;
+          return <li key={n.key} className={'ci-notice' + (n.seen ? ' ci-notice--seen' : '')}>
+          <div className="ci-source">
+            {details && <span className="ci-avatar">{details.sender.charAt(0)}
+              {details.avatar && <img src={details.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" onError={e => { e.currentTarget.hidden = true; }} />}
+            </span>}
+            <div className="ci-name">{details ? <>
+              <a href={communitySenderUrl(details.senderId)} target="_blank" rel="noopener noreferrer"><strong>{details.sender}</strong></a>
+              <small>{name}</small>
+            </> : <strong>{name}</strong>}</div>
+            <time>{new Date(n.date * 1000).toLocaleString()}</time>
+          </div>
+          {details ? <>
+            {n.text && <p>{n.text}</p>}
+            {details.forwarded > 0 && <p>{tr('forwarded')} · {details.forwarded}</p>}
+            {!!details.photos.length && <div className="ci-photos">{details.photos.map(url =>
+              <a href={url} key={url} target="_blank" rel="noopener noreferrer"><img src={url} loading="lazy" referrerPolicy="no-referrer" alt={tr('photo')} /></a>)}</div>}
+            {details.attachments.map((a, i) => <a className="ci-file" key={i} href={a.url} target="_blank" rel="noopener noreferrer">{a.title}</a>)}
+          </> : <p>{tr('private_preview')}</p>}
           <a href={communityDialogUrl(n.groupId, n.peerId)} target="_blank" rel="noopener noreferrer">{tr('open_dialog')} · {tr('unread_count', { count: n.unread })}</a>
-        </li>)}</ul>
+        </li>; })}</ul>
       </div>
     </SettingsSection>}
     <SettingsSection icon={<BellIcon />} title={tr('monitoring_title')}>

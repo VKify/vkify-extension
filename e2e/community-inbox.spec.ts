@@ -23,7 +23,7 @@ test('community inbox UI and extra shortcuts preserve account boundaries', async
         if (message.type !== 'COMMUNITY_INBOX') return original(message);
         if (message.action === 'groups') return { success: true, data: { groups, total: groups.length } };
         return { success: true, data: { view: { ownerId: '123', groups: [{ ...groups[0], hasToken: false, status: 'access_denied', unread: 2 }],
-          notices: [{ key: '1:7:8', groupId: 1, peerId: 7, messageId: 8, date: 1700000000, unread: 2, text: '', seen: false }] } } };
+          notices: [{ key: '1:7:8', groupId: 1, peerId: 7, messageId: 8, date: 1700000000, unread: 2, text: 'Hello there', details: { senderId: 7, sender: 'Alice Adams', avatar: 'https://sun9.userapi.com/a.jpg', photos: [], attachments: [], forwarded: 0 }, seen: false }] } } };
       }) as typeof chrome.runtime.sendMessage;
     }, groups);
     await ui.goto('chrome-extension://' + new URL(worker.url()).host + '/index.html');
@@ -31,7 +31,11 @@ test('community inbox UI and extra shortcuts preserve account boundaries', async
     await ui.getByRole('button', { name: 'Center', exact: true }).click();
     await ui.getByRole('button', { name: /^Communities/ }).click();
     await ui.getByRole('button', { name: /^Community inbox/ }).click();
-    await expect(ui.getByText('Message text is hidden', { exact: true })).toBeVisible();
+    await expect(ui.getByText('Message details are hidden', { exact: true })).toBeVisible();
+    await ui.getByRole('button', { name: 'Save details and include them in forwarding' }).click();
+    await expect(ui.getByText('Hello there')).toBeVisible();
+    await expect(ui.getByRole('link', { name: 'Alice Adams' })).toHaveAttribute('href', 'https://vk.ru/id7');
+    await expect(ui.locator('.ci-avatar img')).toHaveAttribute('src', 'https://sun9.userapi.com/a.jpg');
     await expect(ui.locator('a[href="https://vk.ru/gim1/convo/7"]')).toBeVisible();
     await expect(ui.getByText('Access denied', { exact: false })).toBeVisible();
     await ui.getByRole('button', { name: 'Load my communities', exact: true }).click();

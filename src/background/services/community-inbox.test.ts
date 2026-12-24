@@ -1,3 +1,4 @@
+import { formatTelegramMessage, formatTelegramRichMessage } from '@/shared/telegram-notifications/format.js';
 import { describe, expect, it, vi } from 'vitest';
 import { CommunityInbox, type CommunityInboxDependencies } from './community-inbox.js';
 import type { TelegramNotifier } from '@/shared/telegram-notifications/types.js';
@@ -82,4 +83,40 @@ describe('community inbox', () => {
     expect(f.send).toHaveBeenCalledTimes(2);
     expect((await f.service.view()).notices).toHaveLength(1);
   });
+});
+
+it('hydrates old cards without forwarding them and delivers new incoming messages in order', async () => {
+  const f = fixture();
+  await f.service.connect(10, '', '1');
+  await f.service.check();
+  f.storage.community_inbox_preview = true;
+  const avatar = 'https://sun9.userapi.com/user.jpg';
+  const messages = [4, 5, 6, 7, 8].map(id => ({
+    conversation_message_id: id, date: id + 995, from_id: 7, peer_id: 7, text: 'Text ' + id, out: id === 7 ? 1 : 0,
+    attachments: [{ type: 'doc', doc: { title: 'Details.pdf', url: 'https://vk.ru/doc1_2' } }],
+  }));
+  let end = 2;
+  f.api.mockImplementation(async method => method === 'messages.getHistory'
+    ? { items: messages.slice(0, end).reverse() }
+    : { profiles: [{ id: 7, first_name: 'A&B', photo_100: avatar }],
+        items: [{ conversation: { peer: { id: 7 }, unread_count: end }, last_message: messages[end - 1] }] });
+  await f.service.check();
+  expect((await f.service.view()).notices.map(n => n.text)).toEqual(['Text 5', 'Text 4']);
+  expect(f.send).not.toHaveBeenCalled();
+  end = 5;
+  f.send.mockRejectedValueOnce(new Error('Offline'));
+  await f.service.check();
+  expect((await f.service.view()).notices.map(n => n.text)).toEqual(['Text 8', 'Text 6', 'Text 5', 'Text 4']);
+  expect(f.send).toHaveBeenCalledOnce();
+  f.send.mockClear();
+  await f.service.check();
+  await f.service.check(true);
+  expect(f.send.mock.calls.map(([n]) => n.body.split('\n')[0])).toEqual(['Text 6', 'Text 8']);
+  const payload = f.send.mock.calls[0][0];
+  for (const html of [formatTelegramRichMessage(payload).html, formatTelegramMessage(payload)]) {
+    for (const part of ['A&amp;B', 'https://vk.ru/id7', avatar, 'Details.pdf', 'Text 6']) expect(html).toContain(part);
+  }
+  expect((await f.service.view()).notices).toHaveLength(4);
+  f.storage.community_inbox_preview = false;
+  expect((await f.service.view()).notices.every(n => !n.details && !n.text)).toBe(true);
 });

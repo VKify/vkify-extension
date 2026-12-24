@@ -1,3 +1,4 @@
+import { communitySenderUrl } from '../community-inbox.js';
 import type { NotificationPayload } from './types.js';
 import { isVkPhotoUrl } from './photos.js';
 import { normalizeAttachments } from './attachments.js';
@@ -35,7 +36,18 @@ function notificationUrl(payload: NotificationPayload): string | null {
 
 export function telegramReplyMarkup(payload: NotificationPayload): { inline_keyboard: { text: string; url: string; style: 'primary' }[][] } | undefined {
   const url = notificationUrl(payload);
-  return url ? { inline_keyboard: [[{ text: payload.type === 'vk.message' ? '💬 Открыть сообщение' : '👤 Открыть профиль', url, style: 'primary' }]] } : undefined;
+  return url ? { inline_keyboard: [[{ text: payload.type === 'community.message' ? '💬 Открыть диалог' : payload.type === 'vk.message' ? '💬 Открыть сообщение' : '👤 Открыть профиль', url, style: 'primary' }]] } : undefined;
+}
+
+function communityAuthor(payload: NotificationPayload, rich: boolean): string {
+  const d = payload.data;
+  if (payload.type !== 'community.message' || !d?.preview || typeof d.sender !== 'string') return '';
+  const profile = communitySenderUrl(Number(d.senderId));
+  const name = escapeHtml(d.sender);
+  const author = profile ? '<a href="' + profile + '">' + name + '</a>' : name;
+  const avatar = isVkPhotoUrl(d.avatar) ? escapeHtml(d.avatar) : '';
+  if (rich) return (avatar ? '<img src="' + avatar + '"/>' : '') + '<p>' + author + '</p>';
+  return author + (avatar ? ' · <a href="' + avatar + '">Аватар</a>' : '') + '\n';
 }
 
 /** Rich HTML supports headings, separate media blocks, details and footers. */
@@ -61,7 +73,7 @@ export function formatTelegramRichMessage(payload: NotificationPayload): { html:
       : `<figure><${a.kind === 'document' ? 'tg-document' : a.kind === 'voice' ? 'audio' : a.kind} src="${url}"></${a.kind === 'document' ? 'tg-document' : a.kind === 'voice' ? 'audio' : a.kind}><figcaption>${title}</figcaption></figure>`;
   }
   const heading = EVENT_STYLE[payload.type] ?? '🔔 Событие VK';
-  return { html: `<h3>${heading}</h3><p><b>${paragraph(payload.title.trim())}</b></p>${content}<hr/><footer>VKify</footer>`, skip_entity_detection: true };
+  return { html: `<h3>${heading}</h3><p><b>${paragraph(payload.title.trim())}</b></p>${communityAuthor(payload, true)}${content}<hr/><footer>VKify</footer>`, skip_entity_detection: true };
 }
 
 /** Pure Telegram message formatting, deliberately independent of Chrome/DOM. */
@@ -75,6 +87,6 @@ export function formatTelegramMessage(payload: NotificationPayload): string {
   const url = notificationUrl(payload);
   const photos = Array.isArray(payload.data?.photos) ? payload.data.photos.filter(isVkPhotoUrl).slice(0, 10) : [];
   const links = [...photos.map((photo, index) => `<a href="${escapeHtml(photo)}">📷 Фото ${index + 1}</a>`), ...normalizeAttachments(payload.data?.attachments).map(a => `<a href="${escapeHtml(a.url)}">${escapeHtml(a.title)}</a>`)].join('\n');
-  return `<b>${heading}</b>\n<b>${escapeHtml(payload.title.trim())}</b>\n\n${body}${links ? '\n\n' + links : ''}\n\n<i>VKify</i>${url ? '\n<a href="' + escapeHtml(url) + '">VK →</a>' : ''}`;
+  return `<b>${heading}</b>\n<b>${escapeHtml(payload.title.trim())}</b>\n${communityAuthor(payload, false)}\n${body}${links ? '\n\n' + links : ''}\n\n<i>VKify</i>${url ? '\n<a href="' + escapeHtml(url) + '">VK →</a>' : ''}`;
 }
 

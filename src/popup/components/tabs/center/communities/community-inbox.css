@@ -31,3 +31,10 @@
 .ci-empty { text-align:center;padding:24px;color:var(--text-secondary) }
 .ci-error { padding:12px;border:1px solid currentColor;border-radius:10px;color:var(--error,#e66);font-size:13px }
 @media(max-width:480px){.ci-overview{gap:6px}.ci-overview>div{padding:10px}.ci-overview strong{font-size:16px}.ci-overview>div{gap:4px}.ci-overview svg{width:15px}.ci-overview span{font-size:10px}}
+
+.ci-avatar { position:relative;display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--bg-tertiary);color:var(--primary);font-weight:600 }
+.ci-avatar img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover }
+.ci-photos { display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 }
+.ci-photos img { width:80px;height:80px;object-fit:cover;border-radius:9px }
+.ci-file { display:block;margin-bottom:8px;overflow-wrap:anywhere }
+.ci-notice .ci-name a { font-size:14px;color:var(--text-primary) }
