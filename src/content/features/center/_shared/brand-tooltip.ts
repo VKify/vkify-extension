@@ -27,7 +27,8 @@ function ensureBrandTipStyles(): void {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 7px 13px 7px 11px; border-radius: 11px;
       font: 600 12px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      letter-spacing: .2px; white-space: nowrap; pointer-events: none;
+      box-sizing: border-box; width: max-content; max-width: var(--tip-max-width);
+      letter-spacing: .2px; white-space: normal; overflow-wrap: anywhere; pointer-events: none;
       color: #fff;
       background:
         linear-gradient(150deg, rgba(34,36,44,.96), rgba(18,19,24,.96));
@@ -48,7 +49,7 @@ function ensureBrandTipStyles(): void {
     }
     /* хвостик-стрелка снизу */
     .vkify-tip::after {
-      content: ''; position: absolute; top: 100%; left: 50%;
+      content: ''; position: absolute; top: 100%; left: clamp(12px, var(--tip-arrow), calc(100% - 12px));
       transform: translateX(-50%);
       border: 5px solid transparent; border-top-color: rgba(18,19,24,.96);
     }
@@ -72,7 +73,14 @@ export function showBrandTooltip(anchor: Element, text: string): void {
   const tip = getBrandTip();
   tip.textContent = text; // ::before/::after — псевдоэлементы, остаются
   const r = anchor.getBoundingClientRect();
-  tip.style.left = `${r.left + r.width / 2}px`;
+  const width = document.documentElement.clientWidth || window.innerWidth;
+  const margin = 8;
+  tip.style.setProperty('--tip-max-width', `${width - 2 * margin}px`);
+  const half = tip.getBoundingClientRect().width / 2;
+  const anchorX = r.left + r.width / 2;
+  const center = Math.max(margin + half, Math.min(anchorX, width - margin - half));
+  tip.style.left = `${center}px`;
+  tip.style.setProperty('--tip-arrow', `${half + anchorX - center}px`);
   tip.style.top  = `${r.top - 8}px`;
   tip.classList.add('is-visible');
 }

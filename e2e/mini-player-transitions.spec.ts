@@ -37,6 +37,19 @@ test('mini player controls remain separate through stacked pill and collapse tra
       await target.click();
     };
     await page.evaluate(() => (window as any).updatePlayerFixture());
+    const tip = page.locator('[data-vkify-tip].is-visible');
+    for (const edge of ['left', 'right']) {
+      const position = await page.addStyleTag({ content:
+        '[data-vkify-widget="music-mini-player"]{left:auto!important;right:auto!important;' + edge + ':0!important;top:180px!important}' });
+      const control = player.locator('.mp-transport button:' + (edge === 'left' ? 'first' : 'last') + '-child');
+      await control.hover();
+      await expect(tip).toBeVisible();
+      const bounds = (await tip.boundingBox())!;
+      expect(bounds.x).toBeGreaterThanOrEqual(7.5);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width - 7.5);
+      await page.mouse.move(400, 50);
+      await position.evaluate(el => el.remove());
+    }
     await action('[data-stack-toggle]');
     await expect(player).toHaveClass(/is-stacked/);
     const assertControls = async () => {

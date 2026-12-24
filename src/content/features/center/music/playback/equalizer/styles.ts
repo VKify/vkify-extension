@@ -86,6 +86,14 @@ const CSS = `
   .vkify-eq__btn--accent:hover { filter: brightness(1.06); background: var(--vkui--color_background_accent, #2688eb); }
 
   /* Кнопка в плеере (наследует native-класс; маркер активного состояния) */
+  /* VK playlist buttons normally center an inner wrapper. Our SVG is a direct child. */
+  button[data-vkify-eq-btn] {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+  button[data-vkify-eq-btn] > svg { margin: 0 !important; flex: none; }
   [data-vkify-eq-btn].is-open { color: var(--vkui--color_background_accent, #2688eb); }
 
   /* Быстрый выбор пресета в шапке (виден и в свёрнутом баре) */
