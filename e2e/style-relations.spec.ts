@@ -2,6 +2,36 @@ import { test, expect, chromium } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { installStyleRelations } from './style-relations-fixture.js';
 
+test('community columns swap below the header without generated VKUI classes', async () => {
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.PW_CHROME_PATH });
+  try {
+    const page = await browser.newPage();
+    const css = await readFile('src/content/features/center/communities/swap-columns.css', 'utf8');
+    await page.setContent(`<html data-vkify-communities_swap_columns><style>${css}
+      #row { display:flex; width:912px } #wall { width:551px } #side { width:345px; margin-left:16px }
+    </style><body><div id="spa_layout_content"><div>
+      <div><section id="group">Header</section></div>
+      <div><div id="row">
+        <div id="wall"><div><div id="group_tabs">Posts</div></div><div id="post">Post</div></div>
+        <div id="side">Community info</div>
+      </div></div>
+    </div></div></body></html>`);
+    await installStyleRelations(page);
+    const offset = (id: string) => page.locator(id).evaluate(el =>
+      el.getBoundingClientRect().left - el.parentElement!.getBoundingClientRect().left);
+    await expect.poll(() => offset('#side')).toBe(0);
+    expect(await offset('#wall')).toBe(361);
+    await expect(page.locator('#post')).toHaveCSS('order', '0');
+    await page.locator('#group_tabs').evaluate(el => el.remove());
+    await expect.poll(() => offset('#side')).toBe(567);
+    await page.locator('#wall').evaluate(el => el.insertAdjacentHTML('afterbegin', '<div id="group_tabs">Posts</div>'));
+    await expect.poll(() => offset('#side')).toBe(0);
+    await page.evaluate(() => document.documentElement.removeAttribute('data-vkify-communities_swap_columns'));
+    expect(await offset('#side')).toBe(567);
+    expect(await offset('#wall')).toBe(0);
+  } finally { await browser.close(); }
+});
+
 test('hashed layout, logo and profile ancestors retain their CSS behavior across replacements', async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.PW_CHROME_PATH });
   try {

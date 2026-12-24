@@ -1,5 +1,10 @@
-/* The local tabs marker identifies the community column row. Generated
-   component classes are irrelevant; retain VKUI's semantic column role. */
+/* Current VK renders two anonymous columns below the community header.
+   Scope the tabs marker to this row so nested post layouts stay intact. */
+html[data-vkify-communities_swap_columns] #spa_layout_content > div > div > div > [data-vkify-has-group-tabs]:first-child + div:last-child:not([class*="vkuiInternalSplitCol--"]) {
+  order: -1 !important;
+  margin-inline: 0 var(--page-block-offset, 16px) !important;
+}
+
 html[data-vkify-communities_swap_columns] [data-vkify-has-group-tabs]:has(> [class*="vkuiInternalSplitCol--"]) {
   column-gap: var(--page-block-offset, 16px) !important;
 }
